@@ -135,6 +135,77 @@ async def list_exams():
     ]
 
 
+@router.post("/exams/preview")
+async def preview_exam(
+    score_file: UploadFile = File(...),
+    teacher_file: UploadFile = File(...),
+):
+    """Parse uploaded gaokao files and return a preview without saving."""
+
+    # 1. Parse score Excel
+    try:
+        score_bytes = await score_file.read()
+        score_df = pd.read_excel(io.BytesIO(score_bytes))
+        student_records = parse_gaokao_excel(score_df)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"成绩文件解析失败: {str(e)}")
+
+    if not student_records:
+        raise HTTPException(status_code=400, detail="成绩文件中未找到学生记录")
+
+    # 2. Validate
+    issues = validate_gaokao_records(student_records)
+    warnings = [i for i in issues if i["type"] == "warning"]
+    abnormals = [i for i in issues if i["type"] == "abnormal"]
+
+    # 3. Compute counts
+    student_count = len(student_records)
+    class_count = len(set(r["class_no"] for r in student_records))
+
+    # 4. Build sample rows (first 12)
+    def record_to_row(r: dict, idx: int) -> dict:
+        return {
+            "key": idx,
+            "name": r["name"],
+            "class_no": r["class_no"],
+            "category": r["category"],
+            "first_choice": r.get("first_choice", ""),
+            "language": r.get("language", ""),
+            "combo": r.get("combo", ""),
+            "yuwen": r.get("score_yuwen"),
+            "shuxue": r.get("score_math"),
+            "waiyu": r.get("score_foreign"),
+            "wuli": r.get("score_physics"),
+            "lishi": r.get("score_history"),
+            "huaxue": r.get("score_chemistry"),
+            "shengwu": r.get("score_biology"),
+            "zhengzhi": r.get("score_politics"),
+            "dili": r.get("score_geography"),
+            "yishu": r.get("score_art"),
+            "zhongkao": r.get("score_zhongkao"),
+        }
+
+    sample_rows = [record_to_row(r, i + 1) for i, r in enumerate(student_records[:12])]
+
+    # 5. Parse teacher Excel
+    try:
+        teacher_bytes = await teacher_file.read()
+        teacher_df = pd.read_excel(io.BytesIO(teacher_bytes))
+        teacher_records = parse_teacher_excel(teacher_df)
+        teacher_class_count = len(teacher_records)
+    except Exception:
+        teacher_class_count = 0
+
+    return {
+        "student_count": student_count,
+        "class_count": class_count,
+        "teacher_class_count": teacher_class_count,
+        "warnings": [i["message"] for i in warnings],
+        "abnormals": [i["message"] for i in abnormals],
+        "sample_rows": sample_rows,
+    }
+
+
 @router.post("/exams")
 async def create_exam(
     cohort_year: str = Form(...),
@@ -166,6 +237,17 @@ async def create_exam(
     class_count = len(set(r["class_no"] for r in student_records))
 
     async with get_connection() as db:
+        # Check for duplicate cohort year
+        cursor = await db.execute(
+            "SELECT id FROM gaokao_exams WHERE cohort_year = ?", (cohort_year,)
+        )
+        existing = await cursor.fetchone()
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"「{cohort_year} 届」数据已存在，请勿重复导入",
+            )
+
         # 4. Insert exam
         cursor = await db.execute(
             """INSERT INTO gaokao_exams (cohort_year, student_count, class_count)

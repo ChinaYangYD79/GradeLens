@@ -67,7 +67,7 @@ export default function GaokaoListPage() {
             okText="确定"
             cancelText="取消"
           >
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+            <Button type="link" size="small" danger icon={<DeleteOutlined />} loading={deleteMutation.isPending} disabled={deleteMutation.isPending}>
               删除
             </Button>
           </Popconfirm>

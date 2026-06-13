@@ -115,7 +115,7 @@ export interface GaokaoTeacherStatsResponse {
 // Filter params
 export interface SchoolDashboardFilters {
   track: string;
-  lang: string;
+  category: string;   // '全部' | '文化类' | '艺体类' | '港澳台'
   score_mode: string;
 }
 
@@ -128,9 +128,8 @@ export interface ClassOverviewEntry {
 
 export interface OverviewResponse {
   track: string;
-  language: string;
+  category_filter: string;
   score_mode: string;
-  include_art: boolean;
   student_count: number;
   total_avg: number | null;
   max_score: number | null;
@@ -156,9 +155,8 @@ export interface GradeAvg {
 
 export interface AvgScoresResponse {
   track: string;
-  language: string;
+  category_filter: string;
   score_mode: string;
-  include_art: boolean;
   grade_avg: GradeAvg;
   classes: AvgScoreClass[];
 }
@@ -251,6 +249,66 @@ export interface TeacherStat {
 export interface TeacherStatsResponse {
   subject: string;
   teachers: TeacherStat[];
+}
+
+// Preview
+export interface PreviewSampleRow {
+  key: number;
+  name: string;
+  class_no: number;
+  category: string;
+  language: string;
+  combo: string;
+  yuwen: number | null;
+  shuxue: number | null;
+  yingyu: number | null;
+  riyu: number | null;
+  wuli: number | null;
+  lishi: number | null;
+  huaxue: number | null;
+  shengwu: number | null;
+  zhengzhi: number | null;
+  dili: number | null;
+}
+
+export interface PreviewResponse {
+  student_count: number;
+  class_count: number;
+  teacher_class_count: number;
+  warnings: string[];
+  abnormals: string[];
+  sample_rows: PreviewSampleRow[];
+}
+
+// Gaokao preview
+export interface GaokaoPreviewSampleRow {
+  key: number;
+  name: string;
+  class_no: number;
+  category: string;
+  first_choice: string;
+  language: string;
+  combo: string;
+  yuwen: number | null;
+  shuxue: number | null;
+  waiyu: number | null;
+  wuli: number | null;
+  lishi: number | null;
+  huaxue: number | null;
+  shengwu: number | null;
+  zhengzhi: number | null;
+  dili: number | null;
+  yishu: number | null;
+  zhongkao: number | null;
+}
+
+export interface GaokaoPreviewResponse {
+  student_count: number;
+  class_count: number;
+  teacher_class_count: number;
+  warnings: string[];
+  abnormals: string[];
+  sample_rows: GaokaoPreviewSampleRow[];
 }
 
 // Exam detail for header

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, useCallback } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Tabs,
@@ -14,6 +14,7 @@ import {
   Typography,
   Space,
   Divider,
+  message,
 } from 'antd';
 import {
   ArrowUpOutlined,
@@ -22,6 +23,7 @@ import {
   EditOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import api from '../../api/client';
 import {
   fetchGaokaoExamDetail,
   fetchGaokaoPassRatesClass,
@@ -95,8 +97,9 @@ function renderRatePercent(line: GaokaoPassRateLine | undefined): React.ReactNod
 
 function ClassPassRateTab({ examId, filters }: { examId: number; filters: GaokaoDashboardFilters }) {
   const params = useFilterParams(filters);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['gaokao-pass-rates-class', examId, params],
     queryFn: () => fetchGaokaoPassRatesClass(examId, params),
   });
@@ -105,6 +108,16 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -178,7 +191,31 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
   return (
     <div className="dashboard-content">
       <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
-        <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
+        <Button
+          icon={<DownloadOutlined />}
+          loading={exporting}
+          onClick={async () => {
+            setExporting(true);
+            try {
+              const response = await api.get(`/gaokao/exams/${examId}/export`, { params: { ...params, table: 'class-pass-rates' }, responseType: 'blob' });
+              const url = window.URL.createObjectURL(new Blob([response.data]));
+              const link = document.createElement('a');
+              link.href = url;
+              link.setAttribute('download', '各班上线率.xlsx');
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              window.URL.revokeObjectURL(url);
+              message.success('导出成功');
+            } catch {
+              message.error('导出失败，请重试');
+            } finally {
+              setExporting(false);
+            }
+          }}
+        >
+          导出此表
+        </Button>
       </div>
       <Table
         columns={columns}
@@ -224,8 +261,9 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
 
 function ComboPassRateTab({ examId, filters }: { examId: number; filters: GaokaoDashboardFilters }) {
   const params = useFilterParams(filters);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['gaokao-pass-rates-combo', examId, params],
     queryFn: () => fetchGaokaoPassRatesCombo(examId, params),
   });
@@ -234,6 +272,16 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -286,7 +334,31 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
   return (
     <div className="dashboard-content">
       <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
-        <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
+        <Button
+          icon={<DownloadOutlined />}
+          loading={exporting}
+          onClick={async () => {
+            setExporting(true);
+            try {
+              const response = await api.get(`/gaokao/exams/${examId}/export`, { params: { ...params, table: 'combo-pass-rates' }, responseType: 'blob' });
+              const url = window.URL.createObjectURL(new Blob([response.data]));
+              const link = document.createElement('a');
+              link.href = url;
+              link.setAttribute('download', '选科组合上线率.xlsx');
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              window.URL.revokeObjectURL(url);
+              message.success('导出成功');
+            } catch {
+              message.error('导出失败，请重试');
+            } finally {
+              setExporting(false);
+            }
+          }}
+        >
+          导出此表
+        </Button>
       </div>
       <Table
         columns={columns}
@@ -304,8 +376,9 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
 
 function CategoryPassRateTab({ examId, filters }: { examId: number; filters: GaokaoDashboardFilters }) {
   const params = useFilterParams(filters);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['gaokao-pass-rates-category', examId, params],
     queryFn: () => fetchGaokaoPassRatesCategory(examId, params),
   });
@@ -314,6 +387,16 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -389,7 +472,31 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
   return (
     <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
-        <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
+        <Button
+          icon={<DownloadOutlined />}
+          loading={exporting}
+          onClick={async () => {
+            setExporting(true);
+            try {
+              const response = await api.get(`/gaokao/exams/${examId}/export`, { params: { ...params, table: 'category-pass-rates' }, responseType: 'blob' });
+              const url = window.URL.createObjectURL(new Blob([response.data]));
+              const link = document.createElement('a');
+              link.href = url;
+              link.setAttribute('download', '考生类别上线率.xlsx');
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              window.URL.revokeObjectURL(url);
+              message.success('导出成功');
+            } catch {
+              message.error('导出失败，请重试');
+            } finally {
+              setExporting(false);
+            }
+          }}
+        >
+          导出此表
+        </Button>
       </div>
 
       {normalCategories.length > 0 && (
@@ -427,7 +534,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
   const params = useFilterParams(filters);
   const [trackMode, setTrackMode] = useState<string>('split');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['gaokao-in-out', examId, { ...params, track_mode: trackMode }],
     queryFn: () => fetchGaokaoInOut(examId, { ...params, track_mode: trackMode }),
   });
@@ -436,6 +543,16 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -561,7 +678,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
 function TeacherStatsTab({ examId, filters }: { examId: number; filters: GaokaoDashboardFilters }) {
   const [subject, setSubject] = useState('数学');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['gaokao-teacher-stats', examId, subject, filters],
     queryFn: () => fetchGaokaoTeacherStats(examId, { subject, track: filters.track, lang: filters.lang }),
   });
@@ -616,6 +733,12 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: GaokaoD
         <div style={{ textAlign: 'center', padding: 48 }}>
           <Spin size="large" />
         </div>
+      ) : isError ? (
+        <div style={{ textAlign: 'center', padding: 48 }}>
+          <Text type="danger">数据加载失败</Text>
+          <br />
+          <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
+        </div>
       ) : !data || data.teachers.length === 0 ? (
         <EmptyState description="暂无教师统计数据" />
       ) : (
@@ -638,6 +761,9 @@ export default function GaokaoDashboardPage() {
   const { id } = useParams<{ id: string }>();
   const examId = Number(id);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'class-pass-rates';
+
   const [filters, setFilters] = useState<GaokaoDashboardFilters>({
     track: '全部',
     lang: '英语',
@@ -648,6 +774,28 @@ export default function GaokaoDashboardPage() {
     queryFn: () => fetchGaokaoExamDetail(examId),
     enabled: !isNaN(examId),
   });
+
+  // Export loading state
+  const [exportingAll, setExportingAll] = useState(false);
+  const handleExportAll = useCallback(async () => {
+    setExportingAll(true);
+    try {
+      const response = await api.get(`/gaokao/exams/${examId}/export`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', '高考分析报表.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      message.success('导出成功');
+    } catch {
+      message.error('导出失败，请重试');
+    } finally {
+      setExportingAll(false);
+    }
+  }, [examId]);
 
   const tabItems = [
     {
@@ -700,7 +848,7 @@ export default function GaokaoDashboardPage() {
               </Space>
             </div>
             <Space>
-              <Button icon={<DownloadOutlined />}>导出全部报表</Button>
+              <Button icon={<DownloadOutlined />} loading={exportingAll} onClick={handleExportAll}>导出全部报表</Button>
               <Button icon={<EditOutlined />}>{'编辑分数线'}</Button>
             </Space>
           </>
@@ -741,7 +889,8 @@ export default function GaokaoDashboardPage() {
       {/* Tabs with flex-fill content */}
       <div className="dashboard-content">
         <Tabs
-          defaultActiveKey="class-pass-rates"
+          activeKey={activeTab}
+          onChange={(key) => setSearchParams({ tab: key })}
           items={tabItems}
           destroyInactiveTabPane={false}
           style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}

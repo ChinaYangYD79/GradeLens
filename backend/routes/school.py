@@ -73,6 +73,76 @@ async def list_exams():
     ]
 
 
+@router.post("/exams/preview")
+async def preview_exam(
+    score_file: UploadFile = File(...),
+    teacher_file: UploadFile = File(...),
+):
+    """Parse uploaded files and return a preview without saving."""
+
+    # 1. Parse score Excel
+    try:
+        score_bytes = await score_file.read()
+        score_df = pd.read_excel(io.BytesIO(score_bytes))
+        student_records = parse_school_excel(score_df)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"成绩文件解析失败: {str(e)}")
+
+    if not student_records:
+        raise HTTPException(status_code=400, detail="成绩文件中未找到学生记录")
+
+    # 2. Validate
+    issues = validate_school_records(student_records)
+    warnings = [i for i in issues if i["type"] == "warning"]
+    abnormals = [i for i in issues if i["type"] == "abnormal"]
+
+    # 3. Compute counts
+    student_count = len(student_records)
+    class_count = len(set(r["class_no"] for r in student_records))
+
+    # 4. Build sample rows (first 12 students with readable fields)
+    def record_to_row(r: dict, idx: int) -> dict:
+        return {
+            "key": idx,
+            "name": r["name"],
+            "class_no": r["class_no"],
+            "category": r["category"],
+            "language": r.get("language", ""),
+            "combo": r.get("combo", ""),
+            "yuwen": r.get("score_yuwen"),
+            "shuxue": r.get("score_math"),
+            "yingyu": r.get("score_english"),
+            "riyu": r.get("score_japanese"),
+            "wuli": r.get("score_physics"),
+            "lishi": r.get("score_history"),
+            "huaxue": r.get("score_chem_raw") or r.get("score_chem_assigned"),
+            "shengwu": r.get("score_bio_raw") or r.get("score_bio_assigned"),
+            "zhengzhi": r.get("score_pol_raw") or r.get("score_pol_assigned"),
+            "dili": r.get("score_geo_raw") or r.get("score_geo_assigned"),
+        }
+
+    sample_rows = [record_to_row(r, i + 1) for i, r in enumerate(student_records[:12])]
+
+    # 5. Parse teacher Excel for class info
+    try:
+        teacher_bytes = await teacher_file.read()
+        teacher_df = pd.read_excel(io.BytesIO(teacher_bytes))
+        teacher_records = parse_teacher_excel(teacher_df)
+        teacher_class_count = len(teacher_records)
+    except Exception as e:
+        teacher_records = []
+        teacher_class_count = 0
+
+    return {
+        "student_count": student_count,
+        "class_count": class_count,
+        "teacher_class_count": teacher_class_count,
+        "warnings": [i["message"] for i in warnings],
+        "abnormals": [i["message"] for i in abnormals],
+        "sample_rows": sample_rows,
+    }
+
+
 @router.post("/exams")
 async def create_exam(
     academic_year: str = Form(...),
@@ -117,6 +187,17 @@ async def create_exam(
     baseline = baseline_exam_id if baseline_exam_id != 0 else None
 
     async with get_connection() as db:
+        # Check for duplicate exam name
+        cursor = await db.execute(
+            "SELECT id FROM school_exams WHERE exam_name = ?", (exam_name,)
+        )
+        existing = await cursor.fetchone()
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"考试名称「{exam_name}」已存在，请修改学年、学期、年级或考试类型后重试",
+            )
+
         # 4a. Insert exam
         cursor = await db.execute(
             """INSERT INTO school_exams
@@ -341,23 +422,28 @@ def _resolve_subject_score_field(subject: str, score_mode: str = "assigned") -> 
 def _filter_students(
     records: list[dict],
     track: str,
-    lang: str,
-    include_art: bool,
+    category_filter: str = "全部",
 ) -> list[dict]:
-    """Filter student records by track, language, and art category."""
+    """Filter student records by track and category.
+
+    category_filter: '全部' | '文化类' | '艺体类' | '港澳台'
+      文化类 — only 普通类 students (category starts with "普通")
+      艺体类 — only 术科类 students (category does NOT start with "普通")
+      港澳台 — category contains "港澳台"
+    """
     # Track filter
     if track == "物理类":
         records = [r for r in records if r.get("category") in ("普通物理", "术科物理")]
     elif track == "历史类":
         records = [r for r in records if r.get("category") in ("普通历史", "术科历史")]
 
-    # Language filter
-    if lang and lang != "全部":
-        records = [r for r in records if r.get("language") == lang]
-
-    # Art filter — exclude 术科 (sports/arts) unless explicitly included
-    if not include_art:
+    # Category filter
+    if category_filter == "文化类":
         records = [r for r in records if (r.get("category") or "").startswith("普通")]
+    elif category_filter == "艺体类":
+        records = [r for r in records if not (r.get("category") or "").startswith("普通")]
+    elif category_filter == "港澳台":
+        records = [r for r in records if "港澳台" in (r.get("category") or "")]
 
     return records
 
@@ -374,9 +460,8 @@ def _row_to_dict(row) -> dict:
 async def avg_scores(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
-    include_art: bool = Query(False),
+    category_filter: str = Query("全部"),
 ):
     """Class-level average scores for a school exam."""
     async with get_connection() as db:
@@ -392,14 +477,13 @@ async def avg_scores(
         rows = await cursor.fetchall()
 
     records = [_row_to_dict(r) for r in rows]
-    records = _filter_students(records, track, lang, include_art)
+    records = _filter_students(records, track, category_filter)
 
     if not records:
         return {
             "track": track,
-            "language": lang,
+            "category_filter": category_filter,
             "score_mode": score_mode,
-            "include_art": include_art,
             "grade_avg": {},
             "classes": [],
         }
@@ -441,9 +525,8 @@ async def avg_scores(
 
     return {
         "track": track,
-        "language": lang,
+        "category_filter": category_filter,
         "score_mode": score_mode,
-        "include_art": include_art,
         "grade_avg": grade_avg,
         "classes": class_results,
     }
@@ -453,9 +536,8 @@ async def avg_scores(
 async def overview(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
-    include_art: bool = Query(False),
+    category_filter: str = Query("全部"),
 ):
     """Aggregated KPI overview for a school exam."""
     async with get_connection() as db:
@@ -469,14 +551,13 @@ async def overview(
         rows = await cursor.fetchall()
 
     records = [_row_to_dict(r) for r in rows]
-    records = _filter_students(records, track, lang, include_art)
+    records = _filter_students(records, track, category_filter)
 
     if not records:
         return {
             "track": track,
-            "language": lang,
+            "category_filter": category_filter,
             "score_mode": score_mode,
-            "include_art": include_art,
             "student_count": 0,
             "total_avg": None,
             "max_score": None,
@@ -518,9 +599,8 @@ async def overview(
 
     return {
         "track": track,
-        "language": lang,
+        "category_filter": category_filter,
         "score_mode": score_mode,
-        "include_art": include_art,
         "student_count": student_count,
         "total_avg": total_avg,
         "max_score": max_score,
@@ -535,8 +615,8 @@ async def overview(
 async def score_segments(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
+    category_filter: str = Query("全部"),
 ):
     """Pass-rate statistics and score distribution for a school exam."""
     async with get_connection() as db:
@@ -557,7 +637,7 @@ async def score_segments(
         line_rows = await lines_cursor.fetchall()
 
     records = [_row_to_dict(r) for r in rows]
-    records = _filter_students(records, track, lang, include_art=True)
+    records = _filter_students(records, track, category_filter)
 
     lines = [_row_to_dict(lr) for lr in line_rows]
 
@@ -621,10 +701,10 @@ async def score_segments(
 async def progress(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
     top_n: int = Query(10),
     subject_field: str = Query("_total_score"),
+    category_filter: str = Query("文化类"),
 ):
     """Progress analysis comparing current exam to a baseline exam."""
     async with get_connection() as db:
@@ -660,8 +740,8 @@ async def progress(
     base_records = [_row_to_dict(r) for r in base_rows]
 
     # Filter both
-    cur_records = _filter_students(cur_records, track, lang, include_art=False)
-    base_records = _filter_students(base_records, track, lang, include_art=False)
+    cur_records = _filter_students(cur_records, track, category_filter)
+    base_records = _filter_students(base_records, track, category_filter)
 
     # Calculate scores for the requested field
     for r in cur_records:
@@ -762,8 +842,8 @@ async def progress(
 async def deviation(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
+    category_filter: str = Query("全部"),
     threshold: float = Query(1.0),
 ):
     """Detect subject deviation (偏科) among students."""
@@ -778,7 +858,7 @@ async def deviation(
         rows = await cursor.fetchall()
 
     records = [_row_to_dict(r) for r in rows]
-    records = _filter_students(records, track, lang, include_art=True)
+    records = _filter_students(records, track, category_filter)
 
     if not records:
         return {"students": [], "class_summary": []}
@@ -931,9 +1011,8 @@ async def teacher_stats(
 async def export(
     exam_id: int,
     track: str = Query("全部"),
-    lang: str = Query("英语"),
     score_mode: str = Query("assigned"),
-    include_art: bool = Query(False),
+    category_filter: str = Query("全部"),
 ):
     """Generate and return an Excel analysis report for a school exam."""
     async with get_connection() as db:
@@ -965,7 +1044,7 @@ async def export(
         baseline_exam_id = exam_row["baseline_exam_id"]
 
     records = [_row_to_dict(r) for r in rows]
-    records = _filter_students(records, track, lang, include_art)
+    records = _filter_students(records, track, category_filter)
 
     lines = [_row_to_dict(lr) for lr in line_rows]
     teacher_records = [_row_to_dict(r) for r in ta_rows]
@@ -984,7 +1063,7 @@ async def export(
     std_dev = round(calc_std_dev(records, "_total_score", total_avg or 0), 2)
 
     overview_data = {
-        "筛选条件": f"track={track}, lang={lang}, score_mode={score_mode}, include_art={include_art}",
+        "筛选条件": f"track={track}, score_mode={score_mode}, category_filter={category_filter}",
         "考试名称": exam_row["exam_name"],
         "学生人数": student_count,
         "总分均分": total_avg,
@@ -1063,7 +1142,7 @@ async def export(
             base_rows = await base_cur.fetchall()
 
         base_records = [_row_to_dict(r) for r in base_rows]
-        base_records = _filter_students(base_records, track, lang, include_art)
+        base_records = _filter_students(base_records, track, category_filter)
 
         for r in base_records:
             r["_total_score"] = calc_total_score(r, score_mode, "school")

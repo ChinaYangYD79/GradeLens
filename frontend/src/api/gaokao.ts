@@ -8,9 +8,23 @@ import type {
   InOutResponse,
   GaokaoTrendEntry,
   GaokaoTeacherStatsResponse,
+  GaokaoPreviewResponse,
 } from '../types';
 
 // ─── CRUD ────────────────────────────────────────────────────────────────────
+
+export async function previewGaokaoExam(
+  scoreFile: File,
+  teacherFile: File,
+): Promise<GaokaoPreviewResponse> {
+  const formData = new FormData();
+  formData.append('score_file', scoreFile);
+  formData.append('teacher_file', teacherFile);
+  const { data } = await api.post('/gaokao/exams/preview', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
 
 export async function fetchGaokaoExams(): Promise<GaokaoExam[]> {
   const { data } = await api.get('/gaokao/exams');

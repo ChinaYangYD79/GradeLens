@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Steps,
   Form,
-  Input,
   Select,
   Upload,
   Button,
@@ -28,7 +27,9 @@ import {
 } from '@ant-design/icons';
 import type { UploadFile } from 'antd';
 import api from '../../api/client';
-import { fetchSchoolExams } from '../../api/school';
+import { fetchSchoolExams, previewSchoolExam } from '../../api/school';
+import { useImportGuard } from '../../hooks/useImportGuard';
+import type { PreviewResponse } from '../../types';
 
 const { Text, Title } = Typography;
 
@@ -54,48 +55,33 @@ const examTypeOptions = [
   { label: '联考', value: '联考' },
 ];
 
-// ---------------------------------------------------------------------------
-// Simulated preview data
-// ---------------------------------------------------------------------------
-
-interface SampleStudent {
-  key: number;
-  name: string;
-  class: string;
-  chinese: number;
-  math: number;
-  english: number;
-  physics: number;
-  chemistry: number;
-  biology: number;
-  total: number;
+function generateAcademicYearOptions() {
+  const currentYear = new Date().getFullYear();
+  const options = [];
+  for (let y = 1990; y <= currentYear + 3; y++) {
+    const label = `${y}-${y + 1}`;
+    options.push({ label, value: label });
+  }
+  return options;
 }
 
-const sampleStudents: SampleStudent[] = [
-  { key: 1, name: '张三', class: '高一(1)班', chinese: 120, math: 135, english: 128, physics: 92, chemistry: 88, biology: 76, total: 639 },
-  { key: 2, name: '李四', class: '高一(1)班', chinese: 115, math: 142, english: 132, physics: 95, chemistry: 91, biology: 82, total: 657 },
-  { key: 3, name: '王五', class: '高一(2)班', chinese: 108, math: 128, english: 119, physics: 85, chemistry: 79, biology: 71, total: 590 },
-  { key: 4, name: '赵六', class: '高一(2)班', chinese: 125, math: 118, english: 135, physics: 78, chemistry: 84, biology: 80, total: 620 },
-  { key: 5, name: '钱七', class: '高一(3)班', chinese: 98, math: 145, english: 112, physics: 90, chemistry: 86, biology: 74, total: 605 },
-  { key: 6, name: '孙八', class: '高一(3)班', chinese: 132, math: 125, english: 140, physics: 88, chemistry: 75, biology: 85, total: 645 },
-  { key: 7, name: '周九', class: '高一(4)班', chinese: 110, math: 138, english: 125, physics: 82, chemistry: 92, biology: 78, total: 625 },
-  { key: 8, name: '吴十', class: '高一(4)班', chinese: 118, math: 130, english: 122, physics: 91, chemistry: 83, biology: 69, total: 613 },
-  { key: 9, name: '郑一', class: '高一(5)班', chinese: 105, math: 115, english: 108, physics: 72, chemistry: 68, biology: 65, total: 533 },
-  { key: 10, name: '冯二', class: '高一(5)班', chinese: 128, math: 140, english: 136, physics: 94, chemistry: 89, biology: 83, total: 670 },
-  { key: 11, name: '陈三', class: '高一(6)班', chinese: 95, math: 110, english: 102, physics: 65, chemistry: 70, biology: 60, total: 502 },
-  { key: 12, name: '褚四', class: '高一(6)班', chinese: 122, math: 133, english: 130, physics: 87, chemistry: 81, biology: 77, total: 630 },
-];
-
+// Preview table columns — maps to PreviewSampleRow fields
 const previewColumns = [
-  { title: '姓名', dataIndex: 'name', key: 'name', width: 80 },
-  { title: '班级', dataIndex: 'class', key: 'class', width: 120 },
-  { title: '语文', dataIndex: 'chinese', key: 'chinese', width: 70 },
-  { title: '数学', dataIndex: 'math', key: 'math', width: 70 },
-  { title: '英语', dataIndex: 'english', key: 'english', width: 70 },
-  { title: '物理', dataIndex: 'physics', key: 'physics', width: 70 },
-  { title: '化学', dataIndex: 'chemistry', key: 'chemistry', width: 70 },
-  { title: '生物', dataIndex: 'biology', key: 'biology', width: 70 },
-  { title: '总分', dataIndex: 'total', key: 'total', width: 70 },
+  { title: '姓名', dataIndex: 'name', key: 'name', width: 70 },
+  { title: '班级', dataIndex: 'class_no', key: 'class_no', width: 70 },
+  { title: '类别', dataIndex: 'category', key: 'category', width: 80 },
+  { title: '语种', dataIndex: 'language', key: 'language', width: 60 },
+  { title: '选科', dataIndex: 'combo', key: 'combo', width: 80 },
+  { title: '语文', dataIndex: 'yuwen', key: 'yuwen', width: 60 },
+  { title: '数学', dataIndex: 'shuxue', key: 'shuxue', width: 60 },
+  { title: '英语', dataIndex: 'yingyu', key: 'yingyu', width: 60 },
+  { title: '日语', dataIndex: 'riyu', key: 'riyu', width: 60 },
+  { title: '物理', dataIndex: 'wuli', key: 'wuli', width: 60 },
+  { title: '历史', dataIndex: 'lishi', key: 'lishi', width: 60 },
+  { title: '化学', dataIndex: 'huaxue', key: 'huaxue', width: 60 },
+  { title: '生物', dataIndex: 'shengwu', key: 'shengwu', width: 60 },
+  { title: '政治', dataIndex: 'zhengzhi', key: 'zhengzhi', width: 60 },
+  { title: '地理', dataIndex: 'dili', key: 'dili', width: 60 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -162,6 +148,9 @@ export default function SchoolImportPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
+  // Navigation guard: warn on browser refresh/close when form is dirty
+  useImportGuard(currentStep > 0);
+
   // Step 2 config
   const [enableProgress, setEnableProgress] = useState(false);
   const [enableLines, setEnableLines] = useState(true);
@@ -169,6 +158,14 @@ export default function SchoolImportPage() {
   const [progressExamId, setProgressExamId] = useState<number | null>(null);
   const [progressFile, setProgressFile] = useState<File | null>(null);
   const [scoreLineValues, setScoreLineValues] = useState<Record<string, Record<string, number | null>>>(createInitialScoreLines);
+
+  // Controlled file lists for upload fields
+  const [scoreFileList, setScoreFileList] = useState<UploadFile[]>([]);
+  const [teacherFileList, setTeacherFileList] = useState<UploadFile[]>([]);
+
+  // Preview state
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewData, setPreviewData] = useState<PreviewResponse | null>(null);
 
   // Fetch existing exams for progress comparison
   const { data: existingExams } = useQuery({
@@ -178,17 +175,7 @@ export default function SchoolImportPage() {
     staleTime: 2 * 60 * 1000,
   });
 
-  // Auto-generated exam name
-  const academicYear = Form.useWatch('academic_year', form);
-  const semester = Form.useWatch('semester', form);
-  const grade = Form.useWatch('grade', form);
-  const examType = Form.useWatch('exam_type', form);
-
-  const examNamePreview = [academicYear, '学年', semester, grade, examType]
-    .filter(Boolean)
-    .join('');
-
-  // ---- Score line helpers -------------------------------------------------
+  // ---- Step navigation ----------------------------------------------------
 
   const handleScoreLineChange = useCallback(
     (rowKey: string, colKey: string, value: number | null) => {
@@ -215,7 +202,26 @@ export default function SchoolImportPage() {
         'score_file',
         'teacher_file',
       ]);
-      setCurrentStep(1);
+
+      // Send files to preview API
+      const scoreFile = scoreFileList[0]?.originFileObj as File | undefined;
+      const teacherFile = teacherFileList[0]?.originFileObj as File | undefined;
+      if (!scoreFile || !teacherFile) return;
+
+      setPreviewLoading(true);
+      try {
+        const preview = await previewSchoolExam(scoreFile, teacherFile);
+        setPreviewData(preview);
+        setCurrentStep(1);
+      } catch (err: unknown) {
+        const detail =
+          err && typeof err === 'object' && 'response' in err
+            ? (err as { response?: { data?: { detail?: string } } }).response?.data?.detail
+            : undefined;
+        message.error(detail || '文件预览失败');
+      } finally {
+        setPreviewLoading(false);
+      }
     } catch {
       // validation errors are shown by antd Form
     }
@@ -226,6 +232,7 @@ export default function SchoolImportPage() {
   };
 
   const handlePrev = () => {
+    if (currentStep === 1) setPreviewData(null);
     setCurrentStep((prev) => prev - 1);
   };
 
@@ -242,10 +249,8 @@ export default function SchoolImportPage() {
       formData.append('grade', values.grade);
       formData.append('exam_type', values.exam_type);
 
-      const scoreFileList = values.score_file as UploadFile[] | undefined;
-      const teacherFileList = values.teacher_file as UploadFile[] | undefined;
-      const scoreFile = scoreFileList?.[0]?.originFileObj as File | undefined;
-      const teacherFile = teacherFileList?.[0]?.originFileObj as File | undefined;
+      const scoreFile = scoreFileList[0]?.originFileObj as File | undefined;
+      const teacherFile = teacherFileList[0]?.originFileObj as File | undefined;
 
       if (scoreFile) formData.append('score_file', scoreFile);
       if (teacherFile) formData.append('teacher_file', teacherFile);
@@ -280,25 +285,6 @@ export default function SchoolImportPage() {
       setSubmitting(false);
     }
   };
-
-  // ---- Upload helpers -----------------------------------------------------
-
-  const uploadDraggerProps = (accept: string, hint: string) => ({
-    name: 'file',
-    multiple: false,
-    maxCount: 1,
-    accept,
-    beforeUpload: () => false,
-    children: (
-      <>
-        <p className="ant-upload-drag-icon">
-          <InboxOutlined />
-        </p>
-        <p className="ant-upload-text">{'点击或拖拽文件到此区域上传'}</p>
-        <p className="ant-upload-hint">{hint}</p>
-      </>
-    ),
-  });
 
   // ---- Score line table renderer ------------------------------------------
 
@@ -372,71 +358,85 @@ export default function SchoolImportPage() {
             {'考试信息'}
           </Title>
           <Form form={form} layout="vertical" preserve>
-            <Form.Item
-              name="academic_year"
-              label={'学年'}
-              rules={[{ required: true, message: '请输入学年' }]}
+            {/* 学年 | 学期 | 年级 | 考试类型 — inline row */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 0,
+                marginBottom: 24,
+              }}
             >
-              <Input placeholder={'例：2025-2026'} maxLength={20} />
-            </Form.Item>
-
-            <Form.Item
-              name="semester"
-              label={'学期'}
-              rules={[{ required: true, message: '请选择学期' }]}
-            >
-              <Select options={semesterOptions} placeholder={'请选择学期'} />
-            </Form.Item>
-
-            <Form.Item
-              name="grade"
-              label={'年级'}
-              rules={[{ required: true, message: '请选择年级' }]}
-            >
-              <Select options={gradeOptions} placeholder={'请选择年级'} />
-            </Form.Item>
-
-            <Form.Item
-              name="exam_type"
-              label={'考试类型'}
-              rules={[{ required: true, message: '请选择考试类型' }]}
-            >
-              <Select options={examTypeOptions} placeholder={'请选择考试类型'} />
-            </Form.Item>
-
-            {/* Auto-generated exam name preview */}
-            {examNamePreview && (
-              <div
-                style={{
-                  background: '#f1f5f9',
-                  border: '1px solid var(--border, #e2e8f0)',
-                  borderRadius: 6,
-                  padding: '8px 12px',
-                  marginBottom: 24,
-                }}
+              <Form.Item
+                name="academic_year"
+                label={'学年'}
+                rules={[{ required: true, message: '请选择学年' }]}
+                style={{ flex: 1, marginBottom: 0 }}
               >
-                <Text type="secondary">
-                  {'考试名称预览：'}
-                  <Text strong style={{ marginLeft: 8, color: '#1e3a5f' }}>
-                    {examNamePreview}
-                  </Text>
-                </Text>
-              </div>
-            )}
+                <Select
+                  options={generateAcademicYearOptions()}
+                  placeholder={'请选择'}
+                  showSearch
+                  filterOption={(input, option) =>
+                    (option?.label as string)?.includes(input)
+                  }
+                />
+              </Form.Item>
+
+              <Text
+                type="secondary"
+                style={{ padding: '30px 12px 0', fontSize: 18, lineHeight: '32px' }}
+              >
+                |
+              </Text>
+
+              <Form.Item
+                name="semester"
+                label={'学期'}
+                rules={[{ required: true, message: '请选择学期' }]}
+                style={{ flex: 1, marginBottom: 0 }}
+              >
+                <Select options={semesterOptions} placeholder={'请选择'} />
+              </Form.Item>
+
+              <Text
+                type="secondary"
+                style={{ padding: '30px 12px 0', fontSize: 18, lineHeight: '32px' }}
+              >
+                |
+              </Text>
+
+              <Form.Item
+                name="grade"
+                label={'年级'}
+                rules={[{ required: true, message: '请选择年级' }]}
+                style={{ flex: 1, marginBottom: 0 }}
+              >
+                <Select options={gradeOptions} placeholder={'请选择'} />
+              </Form.Item>
+
+              <Text
+                type="secondary"
+                style={{ padding: '30px 12px 0', fontSize: 18, lineHeight: '32px' }}
+              >
+                |
+              </Text>
+
+              <Form.Item
+                name="exam_type"
+                label={'考试类型'}
+                rules={[{ required: true, message: '请选择考试类型' }]}
+                style={{ flex: 1, marginBottom: 0 }}
+              >
+                <Select options={examTypeOptions} placeholder={'请选择'} />
+              </Form.Item>
+            </div>
 
             {/* Score file upload */}
             <Form.Item
               name="score_file"
               label={'成绩文件'}
-              rules={[
-                {
-                  required: true,
-                  validator: (_: unknown, value: UploadFile[]) =>
-                    value && value.length > 0
-                      ? Promise.resolve()
-                      : Promise.reject(new Error('请上传成绩文件')),
-                },
-              ]}
+              rules={[{ required: true, message: '请上传成绩文件' }]}
               extra={
                 <Button
                   type="link"
@@ -449,22 +449,30 @@ export default function SchoolImportPage() {
                 </Button>
               }
             >
-              <Upload.Dragger {...uploadDraggerProps('.xlsx,.xls', '支持 .xlsx / .xls 格式')} />
+              <Upload.Dragger
+                fileList={scoreFileList}
+                onChange={(info) => {
+                  const latest = info.fileList.slice(-1);
+                  setScoreFileList(latest);
+                  form.setFieldsValue({ score_file: latest });
+                }}
+                beforeUpload={() => false}
+                accept=".xlsx,.xls"
+                maxCount={1}
+              >
+                <p className="ant-upload-drag-icon">
+                  <InboxOutlined />
+                </p>
+                <p className="ant-upload-text">{'点击或拖拽文件到此区域上传'}</p>
+                <p className="ant-upload-hint">{'支持 .xlsx / .xls 格式'}</p>
+              </Upload.Dragger>
             </Form.Item>
 
             {/* Teacher file upload */}
             <Form.Item
               name="teacher_file"
               label={'教师任课表'}
-              rules={[
-                {
-                  required: true,
-                  validator: (_: unknown, value: UploadFile[]) =>
-                    value && value.length > 0
-                      ? Promise.resolve()
-                      : Promise.reject(new Error('请上传教师任课表')),
-                },
-              ]}
+              rules={[{ required: true, message: '请上传教师任课表' }]}
               extra={
                 <Button
                   type="link"
@@ -477,12 +485,28 @@ export default function SchoolImportPage() {
                 </Button>
               }
             >
-              <Upload.Dragger {...uploadDraggerProps('.xlsx,.xls', '支持 .xlsx / .xls 格式')} />
+              <Upload.Dragger
+                fileList={teacherFileList}
+                onChange={(info) => {
+                  const latest = info.fileList.slice(-1);
+                  setTeacherFileList(latest);
+                  form.setFieldsValue({ teacher_file: latest });
+                }}
+                beforeUpload={() => false}
+                accept=".xlsx,.xls"
+                maxCount={1}
+              >
+                <p className="ant-upload-drag-icon">
+                  <InboxOutlined />
+                </p>
+                <p className="ant-upload-text">{'点击或拖拽文件到此区域上传'}</p>
+                <p className="ant-upload-hint">{'支持 .xlsx / .xls 格式'}</p>
+              </Upload.Dragger>
             </Form.Item>
           </Form>
 
           <div style={{ textAlign: 'right', marginTop: 24 }}>
-            <Button type="primary" size="large" onClick={handleNextFromInfo}>
+            <Button type="primary" size="large" onClick={handleNextFromInfo} loading={previewLoading}>
               {'下一步'}
             </Button>
           </div>
@@ -495,46 +519,73 @@ export default function SchoolImportPage() {
               {'上传预览'}
             </Title>
 
-            <Alert
-              type="success"
-              showIcon
-              icon={<CheckCircleFilled />}
-              message={'文件解析成功！共解析 986 条学生记录，15 个班级'}
-              style={{ marginBottom: 16 }}
-            />
+            {previewLoading && (
+              <Alert type="info" showIcon message={'正在解析文件…'} style={{ marginBottom: 16 }} />
+            )}
 
-            <Space size={[8, 8]} wrap style={{ marginBottom: 16 }}>
-              <Tag icon={<CheckCircleFilled />} color="success">
-                {'姓名无重复'}
-              </Tag>
-              <Tag icon={<WarningFilled />} color="warning">
-                {'32 名学生存在缺考'}
-              </Tag>
-              <Tag icon={<CloseCircleFilled />} color="error">
-                {'2 条成绩异常'}
-              </Tag>
-            </Space>
+            {previewData && !previewLoading && (
+              <>
+                <Alert
+                  type={previewData.abnormals.length > 0 ? 'error' : 'success'}
+                  showIcon
+                  icon={previewData.abnormals.length > 0 ? <CloseCircleFilled /> : <CheckCircleFilled />}
+                  message={`文件解析成功！共解析 ${previewData.student_count} 条学生记录，${previewData.class_count} 个班级`}
+                  style={{ marginBottom: 16 }}
+                />
 
-            <div style={{ overflowX: 'auto' }}>
-              <Table
-                columns={previewColumns}
-                dataSource={sampleStudents}
-                rowKey="key"
-                pagination={false}
-                size="small"
-                bordered
-                scroll={{ x: 800 }}
-              />
-            </div>
-            <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-              {'以上为前 12 条预览数据，实际导入后可查看全部数据'}
-            </Text>
+                <Space size={[8, 8]} wrap style={{ marginBottom: 16 }}>
+                  <Tag icon={<CheckCircleFilled />} color="success">
+                    {`${previewData.student_count} 名学生`}
+                  </Tag>
+                  {previewData.warnings.length > 0 && (
+                    <Tag icon={<WarningFilled />} color="warning">
+                      {`${previewData.warnings.length} 条提醒`}
+                    </Tag>
+                  )}
+                  {previewData.abnormals.length > 0 && (
+                    <Tag icon={<CloseCircleFilled />} color="error">
+                      {`${previewData.abnormals.length} 条异常`}
+                    </Tag>
+                  )}
+                </Space>
+
+                {previewData.abnormals.length > 0 && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message="数据异常"
+                    description={previewData.abnormals.slice(0, 5).join('；')}
+                    style={{ marginBottom: 16 }}
+                  />
+                )}
+
+                <div style={{ overflowX: 'auto' }}>
+                  <Table
+                    columns={previewColumns}
+                    dataSource={previewData.sample_rows}
+                    rowKey="key"
+                    pagination={false}
+                    size="small"
+                    bordered
+                    scroll={{ x: 900 }}
+                  />
+                </div>
+                <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
+                  {`以上为前 ${previewData.sample_rows.length} 条预览数据`}
+                </Text>
+              </>
+            )}
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24 }}>
               <Button size="large" onClick={handlePrev}>
                 {'上一步'}
               </Button>
-              <Button type="primary" size="large" onClick={handleConfirmPreview}>
+              <Button
+                type="primary"
+                size="large"
+                onClick={handleConfirmPreview}
+                disabled={previewLoading || (previewData?.abnormals.length ?? 0) > 0}
+              >
                 {'确认'}
               </Button>
             </div>

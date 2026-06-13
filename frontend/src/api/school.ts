@@ -8,7 +8,21 @@ import type {
   ProgressResponse,
   DeviationResponse,
   TeacherStatsResponse,
+  PreviewResponse,
 } from '../types';
+
+export async function previewSchoolExam(
+  scoreFile: File,
+  teacherFile: File,
+): Promise<PreviewResponse> {
+  const formData = new FormData();
+  formData.append('score_file', scoreFile);
+  formData.append('teacher_file', teacherFile);
+  const { data } = await api.post('/school/exams/preview', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
 
 export async function fetchSchoolExams(): Promise<SchoolExam[]> {
   const { data } = await api.get('/school/exams');

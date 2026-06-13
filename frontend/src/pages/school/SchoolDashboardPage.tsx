@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { useState, useMemo, useCallback } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Card,
@@ -17,6 +17,7 @@ import {
   Typography,
   Space,
   Divider,
+  message,
 } from 'antd';
 import {
   ArrowUpOutlined,
@@ -26,6 +27,7 @@ import {
   WarningOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
+import api from '../../api/client';
 import {
   fetchExamDetail,
   fetchOverview,
@@ -58,15 +60,36 @@ const TRACK_OPTIONS = [
   { label: '历史类', value: '历史类' },
 ];
 
-const LANG_OPTIONS = [
-  { label: '英语', value: '英语' },
-  { label: '日语', value: '日语' },
+
+const CATEGORY_OPTIONS = [
+  { label: '全部', value: '全部' },
+  { label: '文化类', value: '文化类' },
+  { label: '艺体类', value: '艺体类' },
+  { label: '港澳台', value: '港澳台' },
 ];
 
 const SCORE_MODE_OPTIONS = [
   { label: '赋分', value: 'assigned' },
   { label: '原始分', value: 'raw' },
 ];
+
+const SUBJECT_LABEL_MAP: Record<string, string> = {
+  score_yuwen: '语文',
+  score_math: '数学',
+  score_english: '英语',
+  score_japanese: '日语',
+  score_physics: '物理',
+  score_history: '历史',
+  score_chem_raw: '化学(原)',
+  score_chem_assigned: '化学(赋)',
+  score_bio_raw: '生物(原)',
+  score_bio_assigned: '生物(赋)',
+  score_pol_raw: '政治(原)',
+  score_pol_assigned: '政治(赋)',
+  score_geo_raw: '地理(原)',
+  score_geo_assigned: '地理(赋)',
+  _total_score: '总分',
+};
 
 const SUBJECT_OPTIONS = [
   '语文', '数学', '英语', '日语', '物理', '化学', '生物',
@@ -78,7 +101,7 @@ const SUBJECT_OPTIONS = [
 function useFilterParams(filters: SchoolDashboardFilters) {
   return {
     track: filters.track,
-    lang: filters.lang,
+    category_filter: filters.category,
     score_mode: filters.score_mode,
   };
 }
@@ -88,7 +111,7 @@ function useFilterParams(filters: SchoolDashboardFilters) {
 function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashboardFilters }) {
   const params = useFilterParams(filters);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-overview', examId, params],
     queryFn: () => fetchOverview(examId, params),
   });
@@ -107,6 +130,16 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -317,11 +350,22 @@ interface AvgScoreRow {
 
 function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDashboardFilters }) {
   const params = useFilterParams(filters);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-avg-scores', examId, params],
     queryFn: () => fetchAvgScores(examId, params),
   });
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
+      </div>
+    );
+  }
 
   const columns: ColumnsType<AvgScoreRow> = useMemo(() => {
     if (!data || data.classes.length === 0) return [];
@@ -349,7 +393,7 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
         render: (val: number | string) => <Text strong style={{ color: '#1e3a5f' }}>{val}</Text>,
       },
       ...subjectKeys.map((sk) => ({
-        title: sk,
+        title: SUBJECT_LABEL_MAP[sk] || sk,
         dataIndex: sk,
         key: sk,
         width: 80,
@@ -395,7 +439,31 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
   return (
     <div className="dashboard-content">
       <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
-        <Button icon={<DownloadOutlined />}>导出此表</Button>
+        <Button
+          icon={<DownloadOutlined />}
+          loading={exporting}
+          onClick={async () => {
+            setExporting(true);
+            try {
+              const response = await api.get(`/school/exams/${examId}/export`, { params: { ...params, table: 'avg-scores' }, responseType: 'blob' });
+              const url = window.URL.createObjectURL(new Blob([response.data]));
+              const link = document.createElement('a');
+              link.href = url;
+              link.setAttribute('download', '均分对比.xlsx');
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              window.URL.revokeObjectURL(url);
+              message.success('导出成功');
+            } catch {
+              message.error('导出失败，请重试');
+            } finally {
+              setExporting(false);
+            }
+          }}
+        >
+          导出此表
+        </Button>
       </div>
       <Table
         columns={columns}
@@ -426,18 +494,35 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
 
 // ─── Tab 3: Score Segments ─────────────────────────────────────────────────
 
-function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: SchoolDashboardFilters }) {
+function ScoreSegmentsTab({ examId, filters, hasScoreLines }: { examId: number; filters: SchoolDashboardFilters; hasScoreLines: boolean }) {
   const params = useFilterParams(filters);
+  const [exportingPassRate, setExportingPassRate] = useState(false);
+  const [exportingDist, setExportingDist] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-score-segments', examId, params],
     queryFn: () => fetchScoreSegments(examId, params),
+    enabled: hasScoreLines,
   });
+
+  if (!hasScoreLines) {
+    return <EmptyState description="未设置分数段" />;
+  }
 
   if (isLoading) {
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -531,7 +616,31 @@ function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: School
 
       <Card title="上线率统计" size="small" style={{ marginBottom: 16 }}>
         <div style={{ marginBottom: 12, textAlign: 'right' }}>
-          <Button icon={<DownloadOutlined />}>导出</Button>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingPassRate}
+            onClick={async () => {
+              setExportingPassRate(true);
+              try {
+                const response = await api.get(`/school/exams/${examId}/export`, { params: { ...params, table: 'pass-rates' }, responseType: 'blob' });
+                const url = window.URL.createObjectURL(new Blob([response.data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', '上线率统计.xlsx');
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+                message.success('导出成功');
+              } catch {
+                message.error('导出失败，请重试');
+              } finally {
+                setExportingPassRate(false);
+              }
+            }}
+          >
+            导出
+          </Button>
         </div>
         <Table
           columns={passRateColumns}
@@ -544,7 +653,31 @@ function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: School
 
       <Card title="总分分数段分布" size="small">
         <div style={{ marginBottom: 12, textAlign: 'right' }}>
-          <Button icon={<DownloadOutlined />}>导出</Button>
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exportingDist}
+            onClick={async () => {
+              setExportingDist(true);
+              try {
+                const response = await api.get(`/school/exams/${examId}/export`, { params: { ...params, table: 'score-dist' }, responseType: 'blob' });
+                const url = window.URL.createObjectURL(new Blob([response.data]));
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', '分数段分布.xlsx');
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.URL.revokeObjectURL(url);
+                message.success('导出成功');
+              } catch {
+                message.error('导出失败，请重试');
+              } finally {
+                setExportingDist(false);
+              }
+            }}
+          >
+            导出
+          </Button>
         </div>
         <Table
           columns={distColumns}
@@ -564,7 +697,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
   const params = useFilterParams(filters);
   const [topN] = useState(10);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-progress', examId, { ...params, top_n: topN }],
     queryFn: () => fetchProgress(examId, { ...params, top_n: topN }),
   });
@@ -573,6 +706,16 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -718,7 +861,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
 function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDashboardFilters }) {
   const params = useFilterParams(filters);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-deviation', examId, params],
     queryFn: () => fetchDeviation(examId, params),
   });
@@ -727,6 +870,16 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
     return (
       <div style={{ textAlign: 'center', padding: 48 }}>
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div style={{ textAlign: 'center', padding: 48 }}>
+        <Text type="danger">数据加载失败</Text>
+        <br />
+        <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
       </div>
     );
   }
@@ -862,7 +1015,7 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
 function TeacherStatsTab({ examId, filters }: { examId: number; filters: SchoolDashboardFilters }) {
   const [subject, setSubject] = useState('数学');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['school-teacher-stats', examId, subject, filters.score_mode],
     queryFn: () => fetchTeacherStats(examId, { subject, score_mode: filters.score_mode }),
   });
@@ -917,6 +1070,12 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: SchoolD
         <div style={{ textAlign: 'center', padding: 48 }}>
           <Spin size="large" />
         </div>
+      ) : isError ? (
+        <div style={{ textAlign: 'center', padding: 48 }}>
+          <Text type="danger">数据加载失败</Text>
+          <br />
+          <Button onClick={() => refetch()} style={{ marginTop: 12 }}>重试</Button>
+        </div>
       ) : !data || data.teachers.length === 0 ? (
         <EmptyState description="暂无教师统计数据" />
       ) : (
@@ -939,9 +1098,12 @@ export default function SchoolDashboardPage() {
   const { id } = useParams<{ id: string }>();
   const examId = Number(id);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'overview';
+
   const [filters, setFilters] = useState<SchoolDashboardFilters>({
     track: '全部',
-    lang: '英语',
+    category: '全部',
     score_mode: 'assigned',
   });
 
@@ -950,6 +1112,28 @@ export default function SchoolDashboardPage() {
     queryFn: () => fetchExamDetail(examId),
     enabled: !isNaN(examId),
   });
+
+  // Export loading state
+  const [exportingAll, setExportingAll] = useState(false);
+  const handleExportAll = useCallback(async () => {
+    setExportingAll(true);
+    try {
+      const response = await api.get(`/school/exams/${examId}/export`, { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', '校际分析报表.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      message.success('导出成功');
+    } catch {
+      message.error('导出失败，请重试');
+    } finally {
+      setExportingAll(false);
+    }
+  }, [examId]);
 
   const tabItems = [
     {
@@ -965,7 +1149,7 @@ export default function SchoolDashboardPage() {
     {
       key: 'score-segments',
       label: '分数段',
-      children: <ScoreSegmentsTab examId={examId} filters={filters} />,
+      children: <ScoreSegmentsTab examId={examId} filters={filters} hasScoreLines={exam?.has_score_lines ?? true} />,
     },
     {
       key: 'progress',
@@ -998,10 +1182,10 @@ export default function SchoolDashboardPage() {
                 <Text type="secondary">年级：{exam.grade}</Text>
                 <Tag color="blue">{exam.exam_type}</Tag>
                 <Text type="secondary">班级数：{exam.class_count}</Text>
-                <Text type="secondary">学生数：{exam.student_count}</Text>
+                <Text type="secondary">总人数：{exam.student_count}</Text>
               </Space>
             </div>
-            <Button icon={<DownloadOutlined />}>导出全部报表</Button>
+            <Button icon={<DownloadOutlined />} loading={exportingAll} onClick={handleExportAll}>导出全部报表</Button>
           </>
         ) : (
           <div style={{ textAlign: 'center', padding: 24 }}>
@@ -1025,18 +1209,6 @@ export default function SchoolDashboardPage() {
         </Space>
         <Divider type="vertical" />
         <Space size={4}>
-          <Text strong className="filter-label">语种：</Text>
-          <Radio.Group
-            value={filters.lang}
-            onChange={(e) => setFilters((prev) => ({ ...prev, lang: e.target.value }))}
-            optionType="button"
-            buttonStyle="solid"
-            size="small"
-            options={LANG_OPTIONS}
-          />
-        </Space>
-        <Divider type="vertical" />
-        <Space size={4}>
           <Text strong className="filter-label">用分：</Text>
           <Radio.Group
             value={filters.score_mode}
@@ -1047,12 +1219,25 @@ export default function SchoolDashboardPage() {
             options={SCORE_MODE_OPTIONS}
           />
         </Space>
+        <Divider type="vertical" />
+        <Space size={4}>
+          <Text strong className="filter-label">考生类型：</Text>
+          <Radio.Group
+            value={filters.category}
+            onChange={(e) => setFilters((prev) => ({ ...prev, category: e.target.value }))}
+            optionType="button"
+            buttonStyle="solid"
+            size="small"
+            options={CATEGORY_OPTIONS}
+          />
+        </Space>
       </FilterBar>
 
       {/* Tabs with flex-fill content */}
       <div className="dashboard-content">
         <Tabs
-          defaultActiveKey="overview"
+          activeKey={activeTab}
+          onChange={(key) => setSearchParams({ tab: key })}
           items={tabItems}
           destroyInactiveTabPane={false}
           style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
