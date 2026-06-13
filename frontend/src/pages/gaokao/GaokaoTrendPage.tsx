@@ -32,7 +32,6 @@ const METRIC_OPTIONS = [
 export default function GaokaoTrendPage() {
   const navigate = useNavigate();
 
-  // Fetch all available exams for the checkbox group
   const { data: exams, isLoading: examsLoading } = useQuery({
     queryKey: ['gaokao-exams'],
     queryFn: fetchGaokaoExams,
@@ -48,7 +47,6 @@ export default function GaokaoTrendPage() {
     }));
   }, [exams]);
 
-  // Fetch trend data when selections change
   const { data: trendData, isLoading: trendLoading } = useQuery({
     queryKey: [
       'gaokao-trend',
@@ -111,7 +109,7 @@ export default function GaokaoTrendPage() {
             <Progress
               percent={Math.round(val * 100)}
               size="small"
-              strokeColor="#1677ff"
+              strokeColor="#1e3a5f"
               style={{ marginTop: 2 }}
             />
           </div>
@@ -140,7 +138,7 @@ export default function GaokaoTrendPage() {
             <Progress
               percent={Math.round(val * 100)}
               size="small"
-              strokeColor="#52c41a"
+              strokeColor="#059669"
               style={{ marginTop: 2 }}
             />
           </div>
@@ -169,7 +167,7 @@ export default function GaokaoTrendPage() {
             <Progress
               percent={Math.round(val * 100)}
               size="small"
-              strokeColor="#faad14"
+              strokeColor="#d97706"
               style={{ marginTop: 2 }}
             />
           </div>
@@ -185,7 +183,6 @@ export default function GaokaoTrendPage() {
       return <EmptyState description="请选择届别和指标后查看趋势图" />;
     }
 
-    // Simple trend visualization using div bars
     const showTekong = selectedMetrics.includes('tekong_rate');
     const showBenke = selectedMetrics.includes('benke_rate');
     const data = trendData ?? [];
@@ -208,7 +205,7 @@ export default function GaokaoTrendPage() {
                         style={{
                           flex: 1,
                           height: 16,
-                          background: '#f0f0f0',
+                          background: '#f1f5f9',
                           borderRadius: 4,
                           overflow: 'hidden',
                         }}
@@ -217,7 +214,7 @@ export default function GaokaoTrendPage() {
                           style={{
                             width: `${Math.round((entry.tekong_rate ?? 0) * 100)}%`,
                             height: '100%',
-                            background: '#1677ff',
+                            background: '#1e3a5f',
                             borderRadius: 4,
                             transition: 'width 0.5s ease',
                           }}
@@ -235,7 +232,7 @@ export default function GaokaoTrendPage() {
                         style={{
                           flex: 1,
                           height: 16,
-                          background: '#f0f0f0',
+                          background: '#f1f5f9',
                           borderRadius: 4,
                           overflow: 'hidden',
                         }}
@@ -244,7 +241,7 @@ export default function GaokaoTrendPage() {
                           style={{
                             width: `${Math.round((entry.benke_rate ?? 0) * 100)}%`,
                             height: '100%',
-                            background: '#52c41a',
+                            background: '#059669',
                             borderRadius: 4,
                             transition: 'width 0.5s ease',
                           }}
@@ -269,13 +266,13 @@ export default function GaokaoTrendPage() {
   // =========================================================================
 
   return (
-    <div>
-      <Title level={3} style={{ marginBottom: 24 }}>
-        {'跨年度趋势对比'}
-      </Title>
+    <div className="page-container" style={{ overflowY: 'auto', paddingRight: 4 }}>
+      <div className="dashboard-header" style={{ marginBottom: 16 }}>
+        <Title level={4} style={{ margin: 0 }}>{'跨年度趋势对比'}</Title>
+      </div>
 
       {/* Filters */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 12 }}>
         <Row gutter={[24, 16]}>
           <Col xs={24} md={16}>
             <Text strong style={{ display: 'block', marginBottom: 8 }}>
@@ -310,9 +307,10 @@ export default function GaokaoTrendPage() {
       <Card
         title="趋势图表"
         loading={isLoading}
-        style={{ marginBottom: 16 }}
+        size="small"
+        style={{ marginBottom: 12 }}
         extra={
-          <Button icon={<DownloadOutlined />}>
+          <Button icon={<DownloadOutlined />} size="small">
             {'导出图表'}
           </Button>
         }
@@ -324,8 +322,9 @@ export default function GaokaoTrendPage() {
       <Card
         title="数据明细"
         loading={isLoading}
+        size="small"
         extra={
-          <Button icon={<DownloadOutlined />}>
+          <Button icon={<DownloadOutlined />} size="small">
             {'导出数据'}
           </Button>
         }

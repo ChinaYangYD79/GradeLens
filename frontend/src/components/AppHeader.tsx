@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Layout, Breadcrumb } from 'antd';
-
-const { Header } = Layout;
+import { Breadcrumb } from 'antd';
 
 const routeLabels: Record<string, string> = {
   '/': '首页',
@@ -16,10 +14,8 @@ const routeLabels: Record<string, string> = {
 };
 
 function resolveLabel(path: string): string {
-  // Direct match
   if (routeLabels[path]) return routeLabels[path];
 
-  // Try matching dynamic routes
   for (const [pattern, label] of Object.entries(routeLabels)) {
     const regex = pattern.replace(/:\w+/g, '[^/]+');
     if (new RegExp(`^${regex}$`).test(path)) {
@@ -42,7 +38,6 @@ export default function AppHeader() {
     for (const segment of segments) {
       accumulated += `/${segment}`;
       const label = resolveLabel(accumulated);
-      // Use the last segment's Chinese label, or the raw segment
       const title = accumulated === location.pathname
         ? label.split(' / ').pop()!
         : label.split(' / ').pop()!;
@@ -53,15 +48,17 @@ export default function AppHeader() {
   }, [location.pathname]);
 
   return (
-    <Header
+    <header
       style={{
         background: '#fff',
-        borderBottom: '1px solid #f0f0f0',
+        borderBottom: '1px solid var(--border, #e2e8f0)',
         display: 'flex',
         alignItems: 'center',
         padding: '0 24px',
         height: 56,
         gap: 24,
+        flexShrink: 0,
+        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
       }}
     >
       <div
@@ -71,16 +68,16 @@ export default function AppHeader() {
           fontWeight: 700,
           cursor: 'pointer',
           whiteSpace: 'nowrap',
-          color: '#1677ff',
+          color: '#1e3a5f',
           userSelect: 'none',
         }}
       >
-        🎓 GradeLens 成绩透视
+        GradeLens 成绩透视
       </div>
       <Breadcrumb
         items={breadcrumbItems}
         style={{ fontSize: 14 }}
       />
-    </Header>
+    </header>
   );
 }

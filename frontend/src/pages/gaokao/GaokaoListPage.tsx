@@ -77,7 +77,7 @@ export default function GaokaoListPage() {
   ];
 
   return (
-    <div>
+    <div className="page-container">
       <Card
         title="高考考试成绩分析"
         extra={
@@ -97,6 +97,8 @@ export default function GaokaoListPage() {
             </Button>
           </Space>
         }
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+        styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}
       >
         <Table
           columns={columns}
@@ -107,6 +109,7 @@ export default function GaokaoListPage() {
             emptyText: <EmptyState description="暂无高考数据，请先导入新一届" />,
           }}
           pagination={exams && exams.length > 10 ? { pageSize: 10 } : false}
+          scroll={{ y: 'calc(100vh - 280px)' }}
         />
       </Card>
     </div>

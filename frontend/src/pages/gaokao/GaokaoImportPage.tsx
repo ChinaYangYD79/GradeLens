@@ -117,11 +117,9 @@ const scoreLineColDefs: { key: ScoreLineColKey; title: string }[] = [
 
 function isScoreCellDisabled(rowDef: ScoreLineRowDef, colKey: ScoreLineColKey): boolean {
   if (rowDef.rowType === 'normal') {
-    // 普通类 disable 术科 columns
     return colKey === 'art_ug' || colKey === 'art_assoc';
   }
   if (rowDef.rowType === 'art' || rowDef.rowType === 'opera') {
-    // 术科类 disable 特控线
     return colKey === 'special';
   }
   return false;
@@ -198,7 +196,6 @@ export default function GaokaoImportPage() {
       const formData = new FormData();
       formData.append('cohort_year', values.cohort_year);
 
-      // Extract File objects from Upload fileList
       const scoreFileList = values.score_file as UploadFile[] | undefined;
       const teacherFileList = values.teacher_file as UploadFile[] | undefined;
       const scoreFile = scoreFileList?.[0]?.originFileObj as File | undefined;
@@ -261,7 +258,6 @@ export default function GaokaoImportPage() {
         key: colDef.key,
         width: 120,
         render: (_: unknown, record: ScoreLineRowDef) => {
-          // 戏曲类: 术科 columns show "合格"
           if (record.rowType === 'opera' && (colDef.key === 'art_ug' || colDef.key === 'art_assoc')) {
             return <Tag color="green">{'合格'}</Tag>;
           }
@@ -302,10 +298,10 @@ export default function GaokaoImportPage() {
   // =========================================================================
 
   return (
-    <div>
+    <div className="page-container">
       <Steps
         current={currentStep}
-        style={{ marginBottom: 24 }}
+        style={{ marginBottom: 16, flexShrink: 0 }}
         items={[
           { title: '届别信息' },
           { title: '上传预览' },
@@ -313,7 +309,8 @@ export default function GaokaoImportPage() {
         ]}
       />
 
-      <Card>
+      <Card style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+        styles={{ body: { flex: 1, overflow: 'auto' } }}>
         {/* ---- Step 0: Cohort Info ---- */}
         <div style={{ display: currentStep === 0 ? undefined : 'none' }}>
           <Title level={5} style={{ marginBottom: 24 }}>

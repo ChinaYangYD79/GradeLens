@@ -88,7 +88,7 @@ export default function SchoolListPage() {
   ];
 
   return (
-    <div>
+    <div className="page-container">
       <Card
         title="校际考试成绩分析"
         extra={
@@ -100,6 +100,8 @@ export default function SchoolListPage() {
             + 导入新考试
           </Button>
         }
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+        styles={{ body: { flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}
       >
         <Table
           columns={columns}
@@ -110,6 +112,7 @@ export default function SchoolListPage() {
             emptyText: <EmptyState description="暂无考试数据，请先导入新考试" />,
           }}
           pagination={exams && exams.length > 10 ? { pageSize: 10 } : false}
+          scroll={{ y: 'calc(100vh - 280px)' }}
         />
       </Card>
     </div>

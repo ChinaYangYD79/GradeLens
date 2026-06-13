@@ -119,7 +119,7 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
   const deviationSummary = deviationData;
 
   return (
-    <div>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       {/* KPI Cards Row */}
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} sm={12} md={4} lg={4}>
@@ -143,73 +143,56 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} lg={12}>
           <Card
-            title={<><TrophyOutlined style={{ color: '#faad14' }} /> TOP3 班级</>}
+            title={<><TrophyOutlined style={{ color: '#d97706' }} /> TOP3 班级</>}
             size="small"
           >
             {data.top_classes.length === 0 ? (
               <EmptyState description="暂无数据" />
             ) : (
-              <div>
+              <ul className="rank-list">
                 {data.top_classes.map((c, i) => {
+                  const badgeClass = i === 0 ? 'gold' : i === 1 ? 'silver' : 'bronze';
                   const medals = ['🥇', '🥈', '🥉'];
                   return (
-                    <div
-                      key={c.class_no}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '8px 0',
-                        borderBottom: i < data.top_classes.length - 1 ? '1px solid #f0f0f0' : undefined,
-                      }}
-                    >
+                    <li key={c.class_no}>
                       <Space>
-                        <span style={{ fontSize: 20 }}>{medals[i]}</span>
+                        <span className={`rank-badge ${badgeClass}`}>{medals[i]}</span>
                         <Text strong>{c.class_no} 班</Text>
                       </Space>
                       <Space size={24}>
                         <Text type="secondary">{c.count} 人</Text>
-                        <Text strong style={{ fontSize: 16, color: '#1677ff' }}>
+                        <Text strong style={{ fontSize: 16, color: '#1e3a5f' }}>
                           {c.total_avg} 分
                         </Text>
                       </Space>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </Card>
         </Col>
         <Col xs={24} lg={12}>
           <Card
-            title={<><ArrowDownOutlined style={{ color: '#ff4d4f' }} /> 末3 班级</>}
+            title={<><ArrowDownOutlined style={{ color: '#dc2626' }} /> 末3 班级</>}
             size="small"
           >
             {data.bottom_classes.length === 0 ? (
               <EmptyState description="暂无数据" />
             ) : (
-              <div>
-                {data.bottom_classes.map((c, i) => (
-                  <div
-                    key={c.class_no}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '8px 0',
-                      borderBottom: i < data.bottom_classes.length - 1 ? '1px solid #f0f0f0' : undefined,
-                    }}
-                  >
+              <ul className="rank-list">
+                {data.bottom_classes.map((c) => (
+                  <li key={c.class_no}>
                     <Text strong>{c.class_no} 班</Text>
                     <Space size={24}>
                       <Text type="secondary">{c.count} 人</Text>
-                      <Text strong style={{ fontSize: 16, color: '#ff4d4f' }}>
+                      <Text strong style={{ fontSize: 16, color: '#dc2626' }}>
                         {c.total_avg} 分
                       </Text>
                     </Space>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </Card>
         </Col>
@@ -219,7 +202,7 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} lg={12}>
           <Card
-            title={<><ArrowUpOutlined style={{ color: '#52c41a' }} /> 进退步汇总</>}
+            title={<><ArrowUpOutlined style={{ color: '#059669' }} /> 进退步汇总</>}
             size="small"
             loading={progressLoading}
           >
@@ -232,19 +215,19 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
                 </div>
                 <Row gutter={16}>
                   <Col span={8} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: '#52c41a' }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#059669' }}>
                       {progressSummary.improved.length}
                     </div>
                     <Text type="secondary">进步 TOP N</Text>
                   </Col>
                   <Col span={8} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: '#ff4d4f' }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#dc2626' }}>
                       {progressSummary.declined.length}
                     </div>
                     <Text type="secondary">退步 TOP N</Text>
                   </Col>
                   <Col span={8} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: '#1677ff' }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#1e3a5f' }}>
                       {progressSummary.class_summary.length}
                     </div>
                     <Text type="secondary">参与班级</Text>
@@ -258,7 +241,7 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
         </Col>
         <Col xs={24} lg={12}>
           <Card
-            title={<><WarningOutlined style={{ color: '#faad14' }} /> 偏科预警汇总</>}
+            title={<><WarningOutlined style={{ color: '#d97706' }} /> 偏科预警汇总</>}
             size="small"
             loading={deviationLoading}
           >
@@ -266,13 +249,13 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
               <div>
                 <Row gutter={16}>
                   <Col span={12} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: '#faad14' }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#d97706' }}>
                       {deviationSummary.students.length}
                     </div>
                     <Text type="secondary">偏科学生数</Text>
                   </Col>
                   <Col span={12} style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 24, fontWeight: 700, color: '#ff7a45' }}>
+                    <div style={{ fontSize: 24, fontWeight: 700, color: '#f97316' }}>
                       {deviationSummary.students.reduce((sum, s) => sum + s.deviations.length, 0)}
                     </div>
                     <Text type="secondary">偏科科目次</Text>
@@ -294,25 +277,25 @@ function OverviewTab({ examId, filters }: { examId: number; filters: SchoolDashb
           <Col xs={24} sm={12}>
             <div style={{ textAlign: 'center', padding: 16 }}>
               <div style={{ fontSize: 14, color: 'rgba(0,0,0,0.45)', marginBottom: 8 }}>一本上线</div>
-              <div style={{ fontSize: 28, fontWeight: 700, color: '#1677ff' }}>
+              <div style={{ fontSize: 28, fontWeight: 700, color: '#1e3a5f' }}>
                 <span style={{ fontSize: 16, fontWeight: 400, color: 'rgba(0,0,0,0.65)', marginRight: 4 }}>
                   N 人
                 </span>
                 XX%
               </div>
-              <Progress percent={0} showInfo={false} strokeColor="#1677ff" style={{ marginTop: 8 }} />
+              <Progress percent={0} showInfo={false} strokeColor="#1e3a5f" style={{ marginTop: 8 }} />
             </div>
           </Col>
           <Col xs={24} sm={12}>
             <div style={{ textAlign: 'center', padding: 16 }}>
               <div style={{ fontSize: 14, color: 'rgba(0,0,0,0.45)', marginBottom: 8 }}>本科上线</div>
-              <div style={{ fontSize: 28, fontWeight: 700, color: '#52c41a' }}>
+              <div style={{ fontSize: 28, fontWeight: 700, color: '#059669' }}>
                 <span style={{ fontSize: 16, fontWeight: 400, color: 'rgba(0,0,0,0.65)', marginRight: 4 }}>
                   N 人
                 </span>
                 XX%
               </div>
-              <Progress percent={0} showInfo={false} strokeColor="#52c41a" style={{ marginTop: 8 }} />
+              <Progress percent={0} showInfo={false} strokeColor="#059669" style={{ marginTop: 8 }} />
             </div>
           </Col>
         </Row>
@@ -343,7 +326,6 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
   const columns: ColumnsType<AvgScoreRow> = useMemo(() => {
     if (!data || data.classes.length === 0) return [];
 
-    // Determine all subject keys from the first class entry (excluding known keys)
     const knownKeys = new Set(['rank', 'class_no', 'count', 'total_avg']);
     const subjectKeys = Object.keys(data.classes[0]).filter((k) => !knownKeys.has(k));
 
@@ -364,7 +346,7 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
         key: 'total_avg',
         width: 100,
         align: 'center',
-        render: (val: number | string) => <Text strong style={{ color: '#1677ff' }}>{val}</Text>,
+        render: (val: number | string) => <Text strong style={{ color: '#1e3a5f' }}>{val}</Text>,
       },
       ...subjectKeys.map((sk) => ({
         title: sk,
@@ -391,7 +373,6 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
     return <EmptyState description="暂无均分数据" />;
   }
 
-  // Build grade average row
   const gradeAvgRow: AvgScoreRow = {
     key: '__grade_avg__',
     rank: '-',
@@ -412,8 +393,8 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 12, textAlign: 'right' }}>
+    <div className="dashboard-content">
+      <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
         <Button icon={<DownloadOutlined />}>导出此表</Button>
       </div>
       <Table
@@ -422,6 +403,7 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
         pagination={false}
         size="small"
         bordered
+        scroll={{ y: 'calc(100vh - 340px)' }}
         rowClassName={(record) =>
           record.key === '__grade_avg__' ? 'grade-avg-row' : ''
         }
@@ -430,8 +412,8 @@ function AvgScoresTab({ examId, filters }: { examId: number; filters: SchoolDash
             return {
               style: {
                 fontWeight: 700,
-                backgroundColor: '#fafafa',
-                borderTop: '2px solid #1677ff',
+                backgroundColor: '#f8fafc',
+                borderTop: '2px solid #1e3a5f',
               },
             };
           }
@@ -479,7 +461,7 @@ function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: School
         return (
           <Space direction="vertical" size={0} style={{ width: '100%' }}>
             <Text>{t.count} 人</Text>
-            <Progress percent={Math.round(t.rate * 100)} size="small" strokeColor="#1677ff" />
+            <Progress percent={Math.round(t.rate * 100)} size="small" strokeColor="#1e3a5f" />
           </Space>
         );
       },
@@ -505,7 +487,7 @@ function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: School
         return (
           <Space direction="vertical" size={0} style={{ width: '100%' }}>
             <Text>{b.count} 人</Text>
-            <Progress percent={Math.round(b.rate * 100)} size="small" strokeColor="#52c41a" />
+            <Progress percent={Math.round(b.rate * 100)} size="small" strokeColor="#059669" />
           </Space>
         );
       },
@@ -538,7 +520,7 @@ function ScoreSegmentsTab({ examId, filters }: { examId: number; filters: School
   ];
 
   return (
-    <div>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       <Alert
         message="当前分数线"
         description="分数线数据将在此处显示"
@@ -616,7 +598,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
       width: 90,
       align: 'center',
       render: (val: number) => (
-        <Text style={{ color: val > 0 ? '#52c41a' : '#ff4d4f', fontWeight: 600 }}>
+        <Text style={{ color: val > 0 ? '#059669' : '#dc2626', fontWeight: 600 }}>
           {val > 0 ? '+' : ''}{val.toFixed(4)}
         </Text>
       ),
@@ -640,7 +622,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
       width: 90,
       align: 'center',
       render: (val: number) => (
-        <Text style={{ color: val < 0 ? '#ff4d4f' : '#52c41a', fontWeight: 600 }}>
+        <Text style={{ color: val < 0 ? '#dc2626' : '#059669', fontWeight: 600 }}>
           {val.toFixed(4)}
         </Text>
       ),
@@ -658,7 +640,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
       width: 100,
       align: 'center',
       render: (val: number) => (
-        <Text style={{ color: val >= 0 ? '#52c41a' : '#ff4d4f', fontWeight: 600 }}>
+        <Text style={{ color: val >= 0 ? '#059669' : '#dc2626', fontWeight: 600 }}>
           {val >= 0 ? '+' : ''}{val.toFixed(4)}
         </Text>
       ),
@@ -669,7 +651,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
       key: 'improved_count',
       width: 80,
       align: 'center',
-      render: (val: number) => <Text style={{ color: '#52c41a' }}>{val}</Text>,
+      render: (val: number) => <Text style={{ color: '#059669' }}>{val}</Text>,
     },
     {
       title: '退步人数',
@@ -677,12 +659,12 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
       key: 'declined_count',
       width: 80,
       align: 'center',
-      render: (val: number) => <Text style={{ color: '#ff4d4f' }}>{val}</Text>,
+      render: (val: number) => <Text style={{ color: '#dc2626' }}>{val}</Text>,
     },
   ];
 
   return (
-    <div>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       <Alert
         message="进退步分析"
         description={`本次考试 vs 基点考试 | 配对人数：${data.class_summary.reduce((sum, c) => sum + c.total_paired, 0)}`}
@@ -693,7 +675,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
 
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} lg={12}>
-          <Card title={<><ArrowUpOutlined style={{ color: '#52c41a' }} /> 进步 TOP {topN}</>} size="small">
+          <Card title={<><ArrowUpOutlined style={{ color: '#059669' }} /> 进步 TOP {topN}</>} size="small">
             <Table
               columns={improvedColumns}
               dataSource={data.improved.map((s, i) => ({ ...s, key: i }))}
@@ -705,7 +687,7 @@ function ProgressTab({ examId, filters }: { examId: number; filters: SchoolDashb
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card title={<><ArrowDownOutlined style={{ color: '#ff4d4f' }} /> 退步 TOP {topN}</>} size="small">
+          <Card title={<><ArrowDownOutlined style={{ color: '#dc2626' }} /> 退步 TOP {topN}</>} size="small">
             <Table
               columns={declinedColumns}
               dataSource={data.declined.map((s, i) => ({ ...s, key: i }))}
@@ -777,7 +759,7 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
       render: (_: unknown, r: StudentDeviation) => (
         <Space direction="vertical" size={0}>
           {r.deviations.map((d, i) => (
-            <Text key={i} style={{ color: '#ff4d4f' }}>{d.z_score.toFixed(4)}</Text>
+            <Text key={i} style={{ color: '#dc2626' }}>{d.z_score.toFixed(4)}</Text>
           ))}
         </Space>
       ),
@@ -790,14 +772,13 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
       render: (_: unknown, r: StudentDeviation) => (
         <Space direction="vertical" size={0}>
           {r.deviations.map((d, i) => (
-            <Text key={i} style={{ color: '#faad14' }}>{d.diff.toFixed(4)}</Text>
+            <Text key={i} style={{ color: '#d97706' }}>{d.diff.toFixed(4)}</Text>
           ))}
         </Space>
       ),
     },
   ];
 
-  // Build class summary with extended data
   const classStudentMap = new Map<number, StudentDeviation[]>();
   data.students.forEach((s) => {
     const list = classStudentMap.get(s.class_no) || [];
@@ -805,8 +786,6 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
     classStudentMap.set(s.class_no, list);
   });
 
-  // Calculate how many students have >=1, >=2 deviations per class
-  // We need total students per class for rate calculation - use the student list from the overview
   const classSummaryData = data.class_summary.map((cs) => {
     const students = classStudentMap.get(cs.class_no) || [];
     const ge1 = students.filter((s) => s.deviations.length >= 1).length;
@@ -826,9 +805,9 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
       render: (val: number) => <Text strong>{val} 班</Text> },
     { title: '人数', dataIndex: 'total', key: 'total', width: 60, align: 'center' },
     { title: '偏科≥1科', dataIndex: 'ge1', key: 'ge1', width: 80, align: 'center',
-      render: (val: number) => <Text style={{ color: val > 0 ? '#faad14' : undefined }}>{val}</Text> },
+      render: (val: number) => <Text style={{ color: val > 0 ? '#d97706' : undefined }}>{val}</Text> },
     { title: '偏科≥2科', dataIndex: 'ge2', key: 'ge2', width: 80, align: 'center',
-      render: (val: number) => <Text style={{ color: val > 0 ? '#ff4d4f' : undefined }}>{val}</Text> },
+      render: (val: number) => <Text style={{ color: val > 0 ? '#dc2626' : undefined }}>{val}</Text> },
     {
       title: '偏科率',
       key: 'rate',
@@ -838,7 +817,7 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
         const rate = r.total > 0 ? (r.ge1 / r.total) * 100 : 0;
         return (
           <div style={{ width: '100%' }}>
-            <Progress percent={Math.round(rate)} size="small" strokeColor="#faad14" />
+            <Progress percent={Math.round(rate)} size="small" strokeColor="#d97706" />
           </div>
         );
       },
@@ -846,7 +825,7 @@ function DeviationTab({ examId, filters }: { examId: number; filters: SchoolDash
   ];
 
   return (
-    <div>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       <Alert
         message="偏科判定规则"
         description="某科Z值低于该生各科Z值均值超过 1.0 → 偏科"
@@ -917,14 +896,14 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: SchoolD
       key: 'weighted_avg',
       width: 100,
       align: 'center',
-      render: (val: number) => <Text strong style={{ color: '#1677ff' }}>{val.toFixed(1)}</Text>,
+      render: (val: number) => <Text strong style={{ color: '#1e3a5f' }}>{val.toFixed(1)}</Text>,
     },
     { title: '总学生数', dataIndex: 'total_students', key: 'total_students', width: 80, align: 'center' },
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="dashboard-content">
+      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
         <Text strong>选择科目：</Text>
         <Select
           value={subject}
@@ -947,6 +926,7 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: SchoolD
           pagination={false}
           size="small"
           bordered
+          scroll={{ y: 'calc(100vh - 380px)' }}
         />
       )}
     </div>
@@ -1005,11 +985,11 @@ export default function SchoolDashboardPage() {
   ];
 
   return (
-    <div>
+    <div className="page-container">
       {/* Header Card */}
-      <Card style={{ marginBottom: 16 }}>
+      <div className="dashboard-header">
         {exam ? (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <>
             <div>
               <Title level={4} style={{ margin: 0 }}>{exam.exam_name}</Title>
               <Space size={16} style={{ marginTop: 8 }}>
@@ -1021,18 +1001,19 @@ export default function SchoolDashboardPage() {
                 <Text type="secondary">学生数：{exam.student_count}</Text>
               </Space>
             </div>
-          </div>
+            <Button icon={<DownloadOutlined />}>导出全部报表</Button>
+          </>
         ) : (
           <div style={{ textAlign: 'center', padding: 24 }}>
             <Spin />
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Filter Bar */}
       <FilterBar>
         <Space size={4}>
-          <Text strong style={{ marginRight: 4 }}>赛道：</Text>
+          <Text strong className="filter-label">赛道：</Text>
           <Radio.Group
             value={filters.track}
             onChange={(e) => setFilters((prev) => ({ ...prev, track: e.target.value }))}
@@ -1044,7 +1025,7 @@ export default function SchoolDashboardPage() {
         </Space>
         <Divider type="vertical" />
         <Space size={4}>
-          <Text strong style={{ marginRight: 4 }}>语种：</Text>
+          <Text strong className="filter-label">语种：</Text>
           <Radio.Group
             value={filters.lang}
             onChange={(e) => setFilters((prev) => ({ ...prev, lang: e.target.value }))}
@@ -1056,7 +1037,7 @@ export default function SchoolDashboardPage() {
         </Space>
         <Divider type="vertical" />
         <Space size={4}>
-          <Text strong style={{ marginRight: 4 }}>用分：</Text>
+          <Text strong className="filter-label">用分：</Text>
           <Radio.Group
             value={filters.score_mode}
             onChange={(e) => setFilters((prev) => ({ ...prev, score_mode: e.target.value }))}
@@ -1068,14 +1049,15 @@ export default function SchoolDashboardPage() {
         </Space>
       </FilterBar>
 
-      {/* Tabs */}
-      <Card>
+      {/* Tabs with flex-fill content */}
+      <div className="dashboard-content">
         <Tabs
           defaultActiveKey="overview"
           items={tabItems}
           destroyInactiveTabPane={false}
+          style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
         />
-      </Card>
+      </div>
     </div>
   );
 }

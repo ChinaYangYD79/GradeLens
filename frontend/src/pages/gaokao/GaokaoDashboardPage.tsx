@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Card,
   Tabs,
   Table,
   Button,
@@ -130,7 +129,7 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoClassPassRate) =>
-        renderPassRateProgress(r.tekong, '特控上线', '#1677ff'),
+        renderPassRateProgress(r.tekong, '特控上线', '#1e3a5f'),
     },
     {
       title: '特控率',
@@ -145,7 +144,7 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoClassPassRate) =>
-        renderPassRateProgress(r.benke, '本科上线', '#52c41a'),
+        renderPassRateProgress(r.benke, '本科上线', '#059669'),
     },
     {
       title: '本科率',
@@ -160,7 +159,7 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoClassPassRate) =>
-        renderPassRateProgress(r.zhuanke, '专科上线', '#faad14'),
+        renderPassRateProgress(r.zhuanke, '专科上线', '#d97706'),
     },
     {
       title: '专科率',
@@ -171,25 +170,23 @@ function ClassPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
     },
   ];
 
-  // Footer: 合计 row
   const totalCount = data.reduce((sum, r) => sum + r.count, 0);
   const totalTekong = data.reduce((sum, r) => sum + (r.tekong?.count ?? 0), 0);
   const totalBenke = data.reduce((sum, r) => sum + (r.benke?.count ?? 0), 0);
   const totalZhuanke = data.reduce((sum, r) => sum + (r.zhuanke?.count ?? 0), 0);
 
-  const dataSource = data.map((r) => ({ ...r, key: r.class_no }));
-
   return (
-    <div>
-      <div style={{ marginBottom: 12, textAlign: 'right' }}>
+    <div className="dashboard-content">
+      <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
         <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
       </div>
       <Table
         columns={columns}
-        dataSource={dataSource}
+        dataSource={data.map((r) => ({ ...r, key: r.class_no }))}
         pagination={false}
         size="small"
         bordered
+        scroll={{ y: 'calc(100vh - 340px)' }}
         summary={() => (
           <Table.Summary.Row>
             <Table.Summary.Cell index={0} align="center">
@@ -260,7 +257,7 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoComboPassRate) =>
-        renderPassRateProgress(r.tekong, '特控上线', '#1677ff'),
+        renderPassRateProgress(r.tekong, '特控上线', '#1e3a5f'),
     },
     {
       title: '特控率',
@@ -275,7 +272,7 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoComboPassRate) =>
-        renderPassRateProgress(r.benke, '本科上线', '#52c41a'),
+        renderPassRateProgress(r.benke, '本科上线', '#059669'),
     },
     {
       title: '本科率',
@@ -287,8 +284,8 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 12, textAlign: 'right' }}>
+    <div className="dashboard-content">
+      <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
         <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
       </div>
       <Table
@@ -297,6 +294,7 @@ function ComboPassRateTab({ examId, filters }: { examId: number; filters: Gaokao
         pagination={false}
         size="small"
         bordered
+        scroll={{ y: 'calc(100vh - 340px)' }}
       />
     </div>
   );
@@ -342,9 +340,8 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoCategoryPassRate) => {
-        // 术科类 show "/" for 特控线
         if (r.category_type === '术科类') return <Text type="secondary">/</Text>;
-        return renderPassRateProgress(r.tekong, '特控上线', '#1677ff');
+        return renderPassRateProgress(r.tekong, '特控上线', '#1e3a5f');
       },
     },
     {
@@ -363,7 +360,7 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoCategoryPassRate) =>
-        renderPassRateProgress(r.benke, '本科上线', '#52c41a'),
+        renderPassRateProgress(r.benke, '本科上线', '#059669'),
     },
     {
       title: '本科率',
@@ -378,7 +375,7 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
       width: 150,
       align: 'center',
       render: (_: unknown, r: GaokaoCategoryPassRate) =>
-        renderPassRateProgress(r.zhuanke, '专科上线', '#faad14'),
+        renderPassRateProgress(r.zhuanke, '专科上线', '#d97706'),
     },
     {
       title: '专科率',
@@ -390,8 +387,8 @@ function CategoryPassRateTab({ examId, filters }: { examId: number; filters: Gao
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 12, textAlign: 'right' }}>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
+      <div style={{ marginBottom: 12, textAlign: 'right', flexShrink: 0 }}>
         <Button icon={<DownloadOutlined />}>{'导出此表'}</Button>
       </div>
 
@@ -479,7 +476,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
         if (val === 0) return <Text>0</Text>;
         const isUp = val > 0;
         return (
-          <Text style={{ color: isUp ? '#52c41a' : '#ff4d4f', fontWeight: 600 }}>
+          <Text style={{ color: isUp ? '#059669' : '#dc2626', fontWeight: 600 }}>
             {isUp ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
             {' '}{isUp ? '+' : ''}{val.toFixed(1)}
           </Text>
@@ -492,7 +489,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
       key: 'improved_count',
       width: 80,
       align: 'center',
-      render: (val: number) => <Text style={{ color: '#52c41a' }}>{val}</Text>,
+      render: (val: number) => <Text style={{ color: '#059669' }}>{val}</Text>,
     },
     {
       title: '退步人数',
@@ -500,7 +497,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
       key: 'declined_count',
       width: 80,
       align: 'center',
-      render: (val: number) => <Text style={{ color: '#ff4d4f' }}>{val}</Text>,
+      render: (val: number) => <Text style={{ color: '#dc2626' }}>{val}</Text>,
     },
   ];
 
@@ -521,7 +518,7 @@ function InOutTab({ examId, filters }: { examId: number; filters: GaokaoDashboar
   };
 
   return (
-    <div>
+    <div className="dashboard-content" style={{ overflowY: 'auto', paddingRight: 4 }}>
       <Alert
         message="进出口对比说明"
         description="以学生入学（或上一阶段）年级排名作为入口排名，以本次高考总分排名作为出口排名，衡量各班级学生的排名变化。正数表示排名进步，负数表示排名退步。"
@@ -598,14 +595,14 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: GaokaoD
       key: 'weighted_avg',
       width: 100,
       align: 'center',
-      render: (val: number) => <Text strong style={{ color: '#1677ff' }}>{val.toFixed(1)}</Text>,
+      render: (val: number) => <Text strong style={{ color: '#1e3a5f' }}>{val.toFixed(1)}</Text>,
     },
     { title: '总学生数', dataIndex: 'total_students', key: 'total_students', width: 80, align: 'center' },
   ];
 
   return (
-    <div>
-      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div className="dashboard-content">
+      <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
         <Text strong>{'选择科目：'}</Text>
         <Select
           value={subject}
@@ -628,6 +625,7 @@ function TeacherStatsTab({ examId, filters }: { examId: number; filters: GaokaoD
           pagination={false}
           size="small"
           bordered
+          scroll={{ y: 'calc(100vh - 380px)' }}
         />
       )}
     </div>
@@ -680,11 +678,11 @@ export default function GaokaoDashboardPage() {
   ];
 
   return (
-    <div>
+    <div className="page-container">
       {/* Header Card */}
-      <Card style={{ marginBottom: 16 }}>
+      <div className="dashboard-header">
         {exam ? (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <>
             <div>
               <Title level={4} style={{ margin: 0 }}>{exam.cohort_year} 届高考成绩分析</Title>
               <Space size={16} style={{ marginTop: 8 }}>
@@ -701,21 +699,22 @@ export default function GaokaoDashboardPage() {
                 )}
               </Space>
             </div>
-            <Button icon={<EditOutlined />}>
-              {'编辑分数线'}
-            </Button>
-          </div>
+            <Space>
+              <Button icon={<DownloadOutlined />}>导出全部报表</Button>
+              <Button icon={<EditOutlined />}>{'编辑分数线'}</Button>
+            </Space>
+          </>
         ) : (
           <div style={{ textAlign: 'center', padding: 24 }}>
             <Spin />
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Filter Bar */}
       <FilterBar>
         <Space size={4}>
-          <Text strong style={{ marginRight: 4 }}>{'赛道：'}</Text>
+          <Text strong className="filter-label">{'赛道：'}</Text>
           <Radio.Group
             value={filters.track}
             onChange={(e) => setFilters((prev) => ({ ...prev, track: e.target.value }))}
@@ -727,7 +726,7 @@ export default function GaokaoDashboardPage() {
         </Space>
         <Divider type="vertical" />
         <Space size={4}>
-          <Text strong style={{ marginRight: 4 }}>{'语种：'}</Text>
+          <Text strong className="filter-label">{'语种：'}</Text>
           <Radio.Group
             value={filters.lang}
             onChange={(e) => setFilters((prev) => ({ ...prev, lang: e.target.value }))}
@@ -739,14 +738,15 @@ export default function GaokaoDashboardPage() {
         </Space>
       </FilterBar>
 
-      {/* Tabs */}
-      <Card>
+      {/* Tabs with flex-fill content */}
+      <div className="dashboard-content">
         <Tabs
           defaultActiveKey="class-pass-rates"
           items={tabItems}
           destroyInactiveTabPane={false}
+          style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
         />
-      </Card>
+      </div>
     </div>
   );
 }

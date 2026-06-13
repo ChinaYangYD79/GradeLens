@@ -242,7 +242,6 @@ export default function SchoolImportPage() {
       formData.append('grade', values.grade);
       formData.append('exam_type', values.exam_type);
 
-      // Extract File objects from Upload fileList
       const scoreFileList = values.score_file as UploadFile[] | undefined;
       const teacherFileList = values.teacher_file as UploadFile[] | undefined;
       const scoreFile = scoreFileList?.[0]?.originFileObj as File | undefined;
@@ -301,7 +300,7 @@ export default function SchoolImportPage() {
     ),
   });
 
-  // ---- Step renderers -----------------------------------------------------
+  // ---- Score line table renderer ------------------------------------------
 
   const renderScoreLineTable = () => {
     const columns = [
@@ -354,10 +353,10 @@ export default function SchoolImportPage() {
   // =========================================================================
 
   return (
-    <div>
+    <div className="page-container">
       <Steps
         current={currentStep}
-        style={{ marginBottom: 24 }}
+        style={{ marginBottom: 16, flexShrink: 0 }}
         items={[
           { title: '考试信息' },
           { title: '上传预览' },
@@ -365,7 +364,8 @@ export default function SchoolImportPage() {
         ]}
       />
 
-      <Card>
+      <Card style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
+        styles={{ body: { flex: 1, overflow: 'auto' } }}>
         {/* ---- Step 0: Exam Info ---- */}
         <div style={{ display: currentStep === 0 ? undefined : 'none' }}>
           <Title level={5} style={{ marginBottom: 24 }}>
@@ -408,8 +408,8 @@ export default function SchoolImportPage() {
             {examNamePreview && (
               <div
                 style={{
-                  background: '#f5f5f5',
-                  border: '1px solid #d9d9d9',
+                  background: '#f1f5f9',
+                  border: '1px solid var(--border, #e2e8f0)',
                   borderRadius: 6,
                   padding: '8px 12px',
                   marginBottom: 24,
@@ -417,7 +417,7 @@ export default function SchoolImportPage() {
               >
                 <Text type="secondary">
                   {'考试名称预览：'}
-                  <Text strong style={{ marginLeft: 8, color: '#1677ff' }}>
+                  <Text strong style={{ marginLeft: 8, color: '#1e3a5f' }}>
                     {examNamePreview}
                   </Text>
                 </Text>
@@ -499,7 +499,7 @@ export default function SchoolImportPage() {
               type="success"
               showIcon
               icon={<CheckCircleFilled />}
-              message={'✅ 文件解析成功！共解析 986 条学生记录，15 个班级'}
+              message={'文件解析成功！共解析 986 条学生记录，15 个班级'}
               style={{ marginBottom: 16 }}
             />
 
@@ -558,7 +558,7 @@ export default function SchoolImportPage() {
               </Checkbox>
 
               {enableProgress && (
-                <div style={{ marginTop: 12, marginLeft: 24, padding: 16, background: '#fafafa', borderRadius: 6 }}>
+                <div style={{ marginTop: 12, marginLeft: 24, padding: 16, background: '#f8f9fb', borderRadius: 6 }}>
                   <Radio.Group
                     value={progressMode}
                     onChange={(e) => setProgressMode(e.target.value)}
