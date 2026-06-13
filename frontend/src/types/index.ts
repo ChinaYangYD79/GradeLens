@@ -20,6 +20,98 @@ export interface GaokaoExam {
   import_time: string;
 }
 
+// Gaokao dashboard filters (no score_mode / 用分 toggle)
+export interface GaokaoDashboardFilters {
+  track: string;
+  lang: string;
+  subject?: string;
+}
+
+// Gaokao exam detail for header card
+export interface GaokaoExamDetail {
+  id: number;
+  cohort_year: string;
+  student_count: number;
+  class_count: number;
+  track_counts: { track: string; count: number }[];
+  import_time: string;
+}
+
+// Gaokao pass-rate line (count + rate)
+export interface GaokaoPassRateLine {
+  count: number;
+  rate: number;
+}
+
+export interface GaokaoClassPassRate {
+  class_no: number;
+  count: number;
+  tekong?: GaokaoPassRateLine;
+  benke?: GaokaoPassRateLine;
+  zhuanke?: GaokaoPassRateLine;
+}
+
+export interface GaokaoComboPassRate {
+  combo: string;
+  count: number;
+  tekong?: GaokaoPassRateLine;
+  benke?: GaokaoPassRateLine;
+}
+
+export interface GaokaoCategoryPassRate {
+  category: string;
+  category_type: string; // '普通类' | '术科类'
+  count: number;
+  tekong?: GaokaoPassRateLine;
+  benke?: GaokaoPassRateLine;
+  zhuanke?: GaokaoPassRateLine;
+}
+
+// In-Out (进出口对比)
+export interface InOutEntry {
+  class_no: number;
+  count: number;
+  baseline_rank_avg: number;
+  current_rank_avg: number;
+  rank_change: number;
+  improved_count: number;
+  declined_count: number;
+}
+
+export interface InOutResponse {
+  track_mode: string;
+  physics: InOutEntry[];
+  history: InOutEntry[];
+}
+
+// Trend (跨年度趋势)
+export interface GaokaoTrendEntry {
+  id: number;
+  cohort_year: string;
+  student_count: number;
+  tekong_count: number;
+  tekong_rate: number;
+  benke_count: number;
+  benke_rate: number;
+  zhuanke_count: number;
+  zhuanke_rate: number;
+}
+
+// Gaokao teacher stats (same shape as school TeacherStat)
+export interface GaokaoTeacherStat {
+  rank: number;
+  name: string;
+  classes: number[];
+  avg_per_class: number[];
+  weighted_avg: number;
+  total_students: number;
+}
+
+export interface GaokaoTeacherStatsResponse {
+  subject: string;
+  teachers: GaokaoTeacherStat[];
+}
+
 // Filter params
 export interface SchoolDashboardFilters {
   track: string;

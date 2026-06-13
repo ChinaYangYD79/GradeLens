@@ -8,6 +8,9 @@ import SchoolListPage from './pages/school/SchoolListPage';
 import SchoolImportPage from './pages/school/SchoolImportPage';
 import SchoolDashboardPage from './pages/school/SchoolDashboardPage';
 import GaokaoListPage from './pages/gaokao/GaokaoListPage';
+import GaokaoImportPage from './pages/gaokao/GaokaoImportPage';
+import GaokaoDashboardPage from './pages/gaokao/GaokaoDashboardPage';
+import GaokaoTrendPage from './pages/gaokao/GaokaoTrendPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +34,9 @@ function App() {
               <Route path="/school/import" element={<SchoolImportPage />} />
               <Route path="/school/:id/dashboard" element={<SchoolDashboardPage />} />
               <Route path="/gaokao" element={<GaokaoListPage />} />
+              <Route path="/gaokao/import" element={<GaokaoImportPage />} />
+              <Route path="/gaokao/:id/dashboard" element={<GaokaoDashboardPage />} />
+              <Route path="/gaokao/trend" element={<GaokaoTrendPage />} />
             </Routes>
           </main>
         </BrowserRouter>
