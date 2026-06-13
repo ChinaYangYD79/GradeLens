@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from backend.database import init_db
-from routes import school
+from routes import gaokao, school, templates
 
 
 # ── Lifespan (replaces deprecated on_event) ──────────────────────
@@ -47,6 +47,8 @@ app.add_middleware(
 # ── Routers ──────────────────────────────────────────────────────
 
 app.include_router(school.router)
+app.include_router(gaokao.router)
+app.include_router(templates.router)
 
 # ── Static files (frontend build) ────────────────────────────────
 
