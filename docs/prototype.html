@@ -93,7 +93,7 @@ a { color: var(--primary); text-decoration: none; }
 .data-table .rank-1 { color: #f5222d; }
 .data-table .rank-2 { color: #fa8c16; }
 .data-table .rank-3 { color: #fadb14; }
-.data-table .text-right { text-align: center; }
+.data-table .text-right { text-align: right; }
 .data-table .text-center { text-align: center; }
 
 /* ===== Tabs ===== */
@@ -527,11 +527,11 @@ a { color: var(--primary); text-decoration: none; }
         <span class="tag tag-blue" style="margin-left:8px">2026-05-20 导入</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <span style="font-size:13px;color:var(--text-secondary)">考生 986 人 | 15 个班级</span>
+        <span style="font-size:13px;color:var(--text-secondary)">全部考生 986 人 | 15 个班级 | 当前筛选：<strong>历史类 · 英语 · 赋分</strong></span>
       </div>
     </div>
     <div style="margin-top:8px;font-size:13px;color:var(--text-secondary)">
-      基点：2025-2026学年第二学期高二期中考试 | 模拟线：一本520/515 本科430/425 | 四选二：赋分模式
+      基点：2025-2026学年第二学期高二期中考试 | 模拟线：一本520/515 本科430/425 | 四选二：赋分模式 | <span class="tag tag-orange">过程监控</span>
     </div>
   </div>
 
@@ -633,7 +633,7 @@ a { color: var(--primary); text-decoration: none; }
           </tr>
         </tfoot>
       </table>
-      <div style="margin-top:16px"><button class="btn btn-default">📥 导出此表</button></div>
+      <div style="margin-top:16px"><button class="btn btn-default" onclick="alert('模拟：导出均分对比表为 Excel')">📥 导出此表</button></div>
     </div>
 
     <!-- Tab Content: 分数段 -->
@@ -742,7 +742,7 @@ a { color: var(--primary); text-decoration: none; }
   </div>
 
   <div style="text-align:right;margin-top:16px">
-    <button class="btn btn-primary">📥 导出全部报表</button>
+    <button class="btn btn-primary" onclick="alert('模拟：导出全部校际分析报表为 Excel（含均分对比/分数段/进退步/偏科预警/教师统计）')">📥 导出全部报表</button>
   </div>
 </div>
 
@@ -765,8 +765,8 @@ a { color: var(--primary); text-decoration: none; }
       <tbody>
         <tr>
           <td><a href="#" onclick="navigate('gaokao-dashboard');return false">2025届</a></td>
-          <td>892</td><td>586</td><td>306</td>
-          <td><span class="tag tag-green">68.5%</span></td>
+          <td>874</td><td>574</td><td>300</td>
+          <td><span class="tag tag-green">68.4%</span></td>
           <td><span class="tag tag-blue">95.2%</span></td>
           <td>2025-07-15</td>
           <td><a href="#" onclick="navigate('gaokao-dashboard');return false" class="btn-text">查看</a> <a href="#" onclick="showDeleteConfirm('2025届高考');return false" class="btn-text danger">删除</a></td>
@@ -826,6 +826,14 @@ a { color: var(--primary); text-decoration: none; }
         </div>
         <div style="margin-top:8px"><a href="#" onclick="alert('模拟：下载高考学生成绩分析模板.xlsx');return false" class="btn-text">📥 下载成绩模板</a></div>
       </div>
+      <div class="form-group">
+        <label class="form-label">教师任课表 * <span style="color:var(--text-secondary);font-weight:400">(.xlsx)</span></label>
+        <div class="upload-zone" style="padding:20px" onclick="simulateUpload('gaokao-teacher')">
+          <div class="upload-icon">📋</div>
+          <div>点击上传教师任课情况表</div>
+        </div>
+        <div style="margin-top:8px"><a href="#" onclick="alert('模拟：下载教师任课情况模板.xlsx');return false" class="btn-text">📥 下载教师任课模板</a></div>
+      </div>
       <div style="display:flex;justify-content:flex-end;margin-top:24px">
         <button class="btn btn-primary btn-lg" onclick="gkImportNext()">下一步</button>
       </div>
@@ -833,12 +841,12 @@ a { color: var(--primary); text-decoration: none; }
 
     <!-- Step 2 -->
     <div id="gk-import-step2" class="hidden">
-      <div class="alert alert-success">✅ 文件解析成功！共解析 <strong>892</strong> 条考生记录，<strong>15</strong> 个班级</div>
-      <div style="display:flex;gap:8px;margin-bottom:12px">
-        <span class="tag tag-green">✅ 普通物理 356人</span>
-        <span class="tag tag-green">普通历史 220人</span>
-        <span class="tag tag-blue">术科类 298人</span>
-        <span class="tag tag-blue">港澳台 18人</span>
+      <div class="alert alert-success">✅ 文件解析成功！共解析 <strong>874</strong> 条考生记录，<strong>15</strong> 个班级</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <span class="tag tag-green">✅ 姓名无重复</span>
+        <span class="tag tag-green">✅ 普通物理 356人 · 普通历史 220人 · 术科类 298人</span>
+        <span class="tag tag-orange">⚠️ 14 名学生存在缺考，将不参与统计</span>
+        <span class="tag tag-red">❌ 1 条成绩异常（术科成绩超出范围）</span>
       </div>
       <div style="overflow-x:auto;max-height:300px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
         <table class="data-table">
@@ -848,7 +856,6 @@ a { color: var(--primary); text-decoration: none; }
             <tr><td>2</td><td>小红</td><td>体育类</td><td>物理</td><td>物生政</td><td>英语</td><td>105</td><td>110</td><td>98</td><td>72</td><td>--</td><td>--</td><td>78</td><td>72</td><td>--</td><td>245</td><td>520</td></tr>
             <tr><td>3</td><td>小陈</td><td>美术与设计类</td><td>历史</td><td>历政地</td><td>日语</td><td>115</td><td>108</td><td>120</td><td>--</td><td>78</td><td>--</td><td>--</td><td>82</td><td>75</td><td>230</td><td>505</td></tr>
             <tr><td>5</td><td>小黄</td><td>普通历史</td><td>历史</td><td>历生地</td><td>英语</td><td>118</td><td>95</td><td>112</td><td>--</td><td>80</td><td>--</td><td>76</td><td>--</td><td>72</td><td>--</td><td>498</td></tr>
-            <tr><td>19</td><td>小李</td><td>港澳台</td><td>物理</td><td>物化地</td><td>英语</td><td>108</td><td>115</td><td>122</td><td>78</td><td>--</td><td>82</td><td>--</td><td>--</td><td>80</td><td>--</td><td>535</td></tr>
           </tbody>
         </table>
       </div>
@@ -882,14 +889,6 @@ a { color: var(--primary); text-decoration: none; }
       </div>
       <div style="font-size:12px;color:var(--text-secondary);margin-top:8px">注："/" 表示该类别不适用此分数线，不可填写。其余为必填项。</div>
 
-      <!-- 教师任课表 -->
-      <div class="section-title" style="margin-top:24px">教师任课表</div>
-      <div class="upload-zone" style="padding:20px" onclick="alert('模拟：上传教师任课表')">
-        <div class="upload-icon">📋</div>
-        <div>点击上传教师任课情况表 (.xlsx)</div>
-      </div>
-      <div style="margin-top:8px"><a href="#" onclick="alert('模拟：下载教师任课情况模板.xlsx');return false" class="btn-text">📥 下载教师任课模板</a></div>
-
       <div style="display:flex;justify-content:space-between;margin-top:24px">
         <button class="btn btn-default" onclick="gkImportPrev()">上一步</button>
         <button class="btn btn-primary btn-lg" onclick="completeGkImport()">完成导入</button>
@@ -906,9 +905,27 @@ a { color: var(--primary); text-decoration: none; }
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
       <div>
         <span style="font-size:18px;font-weight:700">2025届高考</span>
-        <span class="tag tag-blue" style="margin-left:8px">892人 | 物理类 586人 历史类 306人</span>
+        <span class="tag tag-blue" style="margin-left:8px">全部 874人 | 物理类 574人 历史类 300人 | 当前筛选：<strong>历史类 · 英语</strong></span>
       </div>
-      <button class="btn btn-default btn-sm">✏️ 编辑分数线</button>
+      <button class="btn btn-default btn-sm" onclick="alert('模拟：编辑 2025届高考分数线\n实际实现中此处弹出编辑对话框')">✏️ 编辑分数线</button>
+    </div>
+    <div style="margin-top:8px;font-size:13px;color:var(--text-secondary)">
+      广东省2025年高考划线 | 特控线：物理534 历史557 | 本科线：物理432 历史428 | 结果评价
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <span class="filter-label">赛道：</span>
+    <div class="toggle-group" id="gk-track-toggle">
+      <button class="toggle-btn" data-val="物理类" onclick="switchGkTrack(this,'物理类')">物理类</button>
+      <button class="toggle-btn active" data-val="历史类" onclick="switchGkTrack(this,'历史类')">历史类</button>
+      <button class="toggle-btn" data-val="全部" onclick="switchGkTrack(this,'全部')">全部</button>
+    </div>
+    <span class="filter-label" style="margin-left:16px">语种：</span>
+    <div class="toggle-group" id="gk-lang-toggle">
+      <button class="toggle-btn active" data-val="英语" onclick="switchGkLang(this,'英语')">英语</button>
+      <button class="toggle-btn" data-val="日语" onclick="switchGkLang(this,'日语')">日语</button>
     </div>
   </div>
 
@@ -916,6 +933,7 @@ a { color: var(--primary); text-decoration: none; }
     <div class="tabs" style="padding:0 24px">
       <div class="tab-item active" onclick="switchGkTab(this, 'gk-tab-class')">🏫 各班上线率</div>
       <div class="tab-item" onclick="switchGkTab(this, 'gk-tab-combo')">📦 选科组合上线率</div>
+      <div class="tab-item" onclick="switchGkTab(this, 'gk-tab-category')">👥 考生类别上线率</div>
       <div class="tab-item" onclick="switchGkTab(this, 'gk-tab-ie')">🔄 进出口对比</div>
       <div class="tab-item" onclick="switchGkTab(this, 'gk-tab-teachers')">👨‍🏫 教师统计</div>
     </div>
@@ -930,7 +948,7 @@ a { color: var(--primary); text-decoration: none; }
         </tbody>
         <tfoot>
           <tr style="font-weight:700;background:#fafafa">
-            <td>合计</td><td>892</td><td>611</td><td>68.5%</td><td>849</td><td>95.2%</td><td>886</td><td>99.3%</td>
+            <td>合计</td><td>874</td><td>598</td><td>68.4%</td><td>832</td><td>95.2%</td><td>868</td><td>99.3%</td>
           </tr>
         </tfoot>
       </table>
@@ -947,6 +965,36 @@ a { color: var(--primary); text-decoration: none; }
           <tr><td>物生政</td><td>82</td><td class="text-right">55</td><td>67.1%</td><td class="text-right">78</td><td>95.1%</td></tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- 考生类别上线率 -->
+    <div class="tab-content hidden" id="gk-tab-category" style="padding:24px">
+      <div class="alert alert-info">按考生类别分别统计各批次上线情况 | 术科类需文化线+术科线双上线 | 普通类按赛道分线（物理/历史）</div>
+      <table class="data-table">
+        <thead><tr><th>考生类别</th><th>人数</th><th>特控上线</th><th>特控率</th><th>本科上线</th><th>本科率</th><th>专科上线</th><th>专科率</th></tr></thead>
+        <tbody>
+          <tr style="background:#fafafa"><td colspan="8" style="text-align:left;font-weight:600;font-size:12px;color:var(--text-secondary)">普通类</td></tr>
+          <tr><td>　普通物理</td><td>356</td><td class="text-right">278</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-blue" style="width:78.1%"></div></div>78.1%</div></td><td class="text-right">345</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:96.9%"></div></div>96.9%</div></td><td class="text-right">355</td><td>99.7%</td></tr>
+          <tr><td>　普通历史</td><td>220</td><td class="text-right">165</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-blue" style="width:75.0%"></div></div>75.0%</div></td><td class="text-right">212</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:96.4%"></div></div>96.4%</div></td><td class="text-right">219</td><td>99.5%</td></tr>
+          <tr style="background:#fafafa"><td colspan="8" style="text-align:left;font-weight:600;font-size:12px;color:var(--text-secondary)">术科类（需文化+术科双上线）</td></tr>
+          <tr><td>　体育类</td><td>48</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">38</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:79.2%"></div></div>79.2%</div></td><td class="text-right">46</td><td>95.8%</td></tr>
+          <tr><td>　音乐类</td><td>32</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">28</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:87.5%"></div></div>87.5%</div></td><td class="text-right">31</td><td>96.9%</td></tr>
+          <tr><td>　舞蹈类</td><td>25</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">20</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:80.0%"></div></div>80.0%</div></td><td class="text-right">24</td><td>96.0%</td></tr>
+          <tr><td>　美术与设计类</td><td>85</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">72</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:84.7%"></div></div>84.7%</div></td><td class="text-right">82</td><td>96.5%</td></tr>
+          <tr><td>　播音与主持类</td><td>18</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">15</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:83.3%"></div></div>83.3%</div></td><td class="text-right">18</td><td>100%</td></tr>
+          <tr><td>　戏剧影视表演类</td><td>12</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">10</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:83.3%"></div></div>83.3%</div></td><td class="text-right">12</td><td>100%</td></tr>
+          <tr><td>　戏剧影视导演类</td><td>22</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">18</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:81.8%"></div></div>81.8%</div></td><td class="text-right">21</td><td>95.5%</td></tr>
+          <tr><td>　服装表演类</td><td>10</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">8</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:80.0%"></div></div>80.0%</div></td><td class="text-right">10</td><td>100%</td></tr>
+          <tr><td>　书法类</td><td>10</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">8</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:80.0%"></div></div>80.0%</div></td><td class="text-right">10</td><td>100%</td></tr>
+          <tr><td>　戏曲类</td><td>36</td><td><span class="tag tag-gray">/</span></td><td>—</td><td class="text-right">30</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar" style="flex:1"><div class="fill fill-green" style="width:83.3%"></div></div>83.3%</div></td><td class="text-right">35</td><td>97.2%</td></tr>
+        </tbody>
+        <tfoot>
+          <tr style="font-weight:700;background:#fafafa">
+            <td>合计</td><td>874</td><td>443</td><td>50.7%</td><td>804</td><td>92.0%</td><td>863</td><td>98.7%</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="font-size:12px;color:var(--text-secondary);margin-top:8px">注：术科类考生无特控线（显示"/"），特控率不适用（显示"—"）。术科上线需同时满足文化线和术科线（双上线）。</div>
     </div>
 
     <!-- 进出口对比 -->
@@ -991,7 +1039,7 @@ a { color: var(--primary); text-decoration: none; }
   </div>
 
   <div style="text-align:right;margin-top:16px">
-    <button class="btn btn-primary">📥 导出全部报表</button>
+    <button class="btn btn-primary" onclick="alert('模拟：导出全部高考分析报表为 Excel（含上线率/进出口对比/教师统计）')">📥 导出全部报表</button>
   </div>
 </div>
 
@@ -1028,10 +1076,10 @@ a { color: var(--primary); text-decoration: none; }
       <tbody>
         <tr><td>2023届</td><td>840</td><td class="text-right">518</td><td>61.7%</td><td class="text-right">769</td><td>91.5%</td><td class="text-right">835</td><td>99.4%</td></tr>
         <tr><td>2024届</td><td>865</td><td class="text-right">563</td><td>65.1%</td><td class="text-right">812</td><td>93.8%</td><td class="text-right">860</td><td>99.4%</td></tr>
-        <tr><td>2025届</td><td>892</td><td class="text-right">611</td><td>68.5%</td><td class="text-right">849</td><td>95.2%</td><td class="text-right">886</td><td>99.3%</td></tr>
+        <tr><td>2025届</td><td>874</td><td class="text-right">598</td><td>68.4%</td><td class="text-right">832</td><td>95.2%</td><td class="text-right">868</td><td>99.3%</td></tr>
       </tbody>
     </table>
-    <div style="margin-top:16px;text-align:right"><button class="btn btn-default">📥 导出图表</button></div>
+    <div style="margin-top:16px;text-align:right"><button class="btn btn-default" onclick="alert('模拟：导出跨年度趋势图表及数据为 Excel')">📥 导出图表</button></div>
   </div>
 </div>
 
@@ -1061,8 +1109,8 @@ a { color: var(--primary); text-decoration: none; }
       <p id="import-complete-msg">考试数据已成功导入！</p>
     </div>
     <div class="modal-footer" style="justify-content:center">
-      <button class="btn btn-primary btn-lg" onclick="hideImportComplete();navigate('school-dashboard')">查看分析仪表盘</button>
-      <button class="btn btn-default" onclick="hideImportComplete();navigate('school-list')">返回考试列表</button>
+      <button class="btn btn-primary btn-lg" onclick="goToDashboardFromModal()">查看分析仪表盘</button>
+      <button class="btn btn-default" onclick="goToListFromModal()">返回考试列表</button>
     </div>
   </div>
 </div>
@@ -1098,6 +1146,10 @@ function navigate(page) {
   }
 
   window.scrollTo(0, 0);
+
+  // Reset import wizards when entering them
+  if (page === 'school-import') resetSchoolImport();
+  if (page === 'gaokao-import') resetGkImport();
 }
 
 // ===== Auto-generate Exam Name =====
@@ -1120,6 +1172,14 @@ function updateExamName() {
 let schoolImportStep = 1;
 function schoolImportNext() {
   if (schoolImportStep === 1) {
+    const year = document.getElementById('si-year').value.trim();
+    const semester = document.getElementById('si-semester').value;
+    const grade = document.getElementById('si-grade').value;
+    const type = document.getElementById('si-type').value;
+    if (!year || !semester || !grade || !type) {
+      alert('请填写所有必填项（学年、学期、年级、考试类型）后再继续。');
+      return;
+    }
     document.getElementById('school-import-step1').classList.add('hidden');
     document.getElementById('school-import-step2').classList.remove('hidden');
     updateSchoolSteps(2);
@@ -1156,10 +1216,34 @@ function completeSchoolImport() {
   showImportComplete('校际考试成绩导入成功！\n共导入 986 名学生，15 个班级。', 'school');
 }
 
+function resetSchoolImport() {
+  schoolImportStep = 1;
+  document.getElementById('school-import-step1').classList.remove('hidden');
+  document.getElementById('school-import-step2').classList.add('hidden');
+  document.getElementById('school-import-step3').classList.add('hidden');
+  updateSchoolSteps(1);
+  // Clear form fields
+  document.getElementById('si-year').value = '';
+  document.getElementById('si-semester').value = '';
+  document.getElementById('si-grade').value = '';
+  document.getElementById('si-type').value = '';
+  updateExamName();
+  // Reset checkboxes
+  document.getElementById('si-enable-progress').checked = false;
+  document.getElementById('si-enable-lines').checked = true;
+  toggleProgressConfig();
+  document.getElementById('si-line-config').style.display = '';
+}
+
 // ===== Gaokao Import Wizard =====
 let gkImportStep = 1;
 function gkImportNext() {
   if (gkImportStep === 1) {
+    const cohort = document.getElementById('gk-cohort').value;
+    if (!cohort) {
+      alert('请选择届别后再继续。');
+      return;
+    }
     document.getElementById('gk-import-step1').classList.add('hidden');
     document.getElementById('gk-import-step2').classList.remove('hidden');
     updateGkSteps(2);
@@ -1193,7 +1277,17 @@ function updateGkSteps(activeStep) {
   }
 }
 function completeGkImport() {
-  showImportComplete('高考成绩导入成功！\n2025届共导入 892 名考生。', 'gaokao');
+  showImportComplete('高考成绩导入成功！\n2025届共导入 874 名考生。', 'gaokao');
+}
+
+function resetGkImport() {
+  gkImportStep = 1;
+  document.getElementById('gk-import-step1').classList.remove('hidden');
+  document.getElementById('gk-import-step2').classList.add('hidden');
+  document.getElementById('gk-import-step3').classList.add('hidden');
+  updateGkSteps(1);
+  // Clear form fields
+  document.getElementById('gk-cohort').value = '';
 }
 
 // ===== Delete Modal =====
@@ -1216,6 +1310,18 @@ function hideImportComplete() {
   document.getElementById('import-complete-modal').classList.add('hidden');
 }
 
+// Modal button actions — read mode from modal dataset to decide where to navigate
+function goToDashboardFromModal() {
+  const mode = document.getElementById('import-complete-modal').dataset.mode;
+  hideImportComplete();
+  navigate(mode === 'gaokao' ? 'gaokao-dashboard' : 'school-dashboard');
+}
+function goToListFromModal() {
+  const mode = document.getElementById('import-complete-modal').dataset.mode;
+  hideImportComplete();
+  navigate(mode === 'gaokao' ? 'gaokao-list' : 'school-list');
+}
+
 // ===== Dashboard Tab Switching =====
 function switchSchoolTab(el, tabId) {
   // Update tab active state
@@ -1232,21 +1338,33 @@ function switchGkTab(el, tabId) {
   document.getElementById(tabId).classList.remove('hidden');
 }
 
-// ===== Filter Toggles =====
+// ===== School Filter Toggles =====
 function switchTrack(btn, val) {
   btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  console.log('Track switched to:', val);
+  console.log('School track switched to:', val);
 }
 function switchLang(btn, val) {
   btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
-  console.log('Language switched to:', val);
+  console.log('School language switched to:', val);
 }
 function switchScore(btn, val) {
   btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   console.log('Score mode switched to:', val);
+}
+
+// ===== Gaokao Filter Toggles =====
+function switchGkTrack(btn, val) {
+  btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  console.log('Gaokao track switched to:', val);
+}
+function switchGkLang(btn, val) {
+  btn.parentElement.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  console.log('Gaokao language switched to:', val);
 }
 
 // ===== Config Toggles =====

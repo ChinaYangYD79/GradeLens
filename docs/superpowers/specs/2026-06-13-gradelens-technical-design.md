@@ -138,7 +138,7 @@ gaokao_students (
     exam_id INTEGER NOT NULL REFERENCES gaokao_exams(id) ON DELETE CASCADE,
     class_no INTEGER NOT NULL,
     name TEXT NOT NULL,
-    category TEXT NOT NULL,              -- 普通物理/普通历史 + 10种术科子类
+    category TEXT NOT NULL,              -- 普通物理/普通历史 + 10种术科子类（不含港澳台）
     first_choice TEXT NOT NULL,          -- 物理/历史
     combo TEXT,
     language TEXT NOT NULL,              -- 英语/日语
@@ -372,7 +372,9 @@ Z = (X - μ) / σ
 满分 = 150 + 150 + 150 + 100 + 100 + 100 = 750
 ```
 
-### 8.3 术科双上线判定
+### 8.3 术科双上线判定（仅高考）
+
+校际考试模板不含术科成绩列，不执行双上线判定。高考才有此逻辑：
 
 ```
 术科类上线 = (总分 >= 文化线) AND (术科成绩 >= 术科线)
