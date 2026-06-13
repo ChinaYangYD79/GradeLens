@@ -6,6 +6,7 @@ import AppHeader from './components/AppHeader';
 import HomePage from './pages/HomePage';
 import SchoolListPage from './pages/school/SchoolListPage';
 import SchoolImportPage from './pages/school/SchoolImportPage';
+import SchoolDashboardPage from './pages/school/SchoolDashboardPage';
 import GaokaoListPage from './pages/gaokao/GaokaoListPage';
 
 const queryClient = new QueryClient({
@@ -28,6 +29,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/school" element={<SchoolListPage />} />
               <Route path="/school/import" element={<SchoolImportPage />} />
+              <Route path="/school/:id/dashboard" element={<SchoolDashboardPage />} />
               <Route path="/gaokao" element={<GaokaoListPage />} />
             </Routes>
           </main>
