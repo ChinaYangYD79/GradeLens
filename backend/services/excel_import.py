@@ -31,16 +31,44 @@ TEACHER_COLS = {
 
 
 def parse_school_excel(df: pd.DataFrame) -> list[dict[str, Any]]:
-    """Parse a School Exam Excel into student records."""
+    """Parse a School Exam Excel into student records.
+
+    Supports both old template (with 首选科目 column) and new template
+    (where track is derived from 选科组合).
+
+    Also accepts 考生类型 as an alias for 考生类别.
+    """
+    # Normalise column aliases
+    cat_col = "考生类别" if "考生类别" in df.columns else "考生类型"
+
+    # Validate required columns exist
+    required = {"班级", "姓名", cat_col, "语种"}
+    missing = required - set(df.columns)
+    if missing:
+        available = ", ".join(str(c) for c in df.columns)
+        raise ValueError(
+            f"缺少必要列: {', '.join(sorted(missing))}。"
+            f"文件中的列: [{available}]"
+        )
+
     records = []
     for _, row in df.iterrows():
+        combo = _safe_str(row.get("选科组合"))
+        first_choice = _safe_str(row.get("首选科目"))
+        # Derive first_choice from combo if not explicitly provided
+        if not first_choice and combo:
+            if combo.startswith("物"):
+                first_choice = "物理"
+            elif combo.startswith("历"):
+                first_choice = "历史"
+
         record = {
             "class_no": int(row["班级"]),
             "name": str(row["姓名"]),
-            "category": str(row["考生类别"]),
-            "first_choice": _safe_str(row.get("首选科目")),
+            "category": str(row[cat_col]),
+            "first_choice": first_choice,
             "language": str(row["语种"]),
-            "combo": _safe_str(row.get("选科组合")),
+            "combo": combo,
         }
         for col_name, field in SCHOOL_SCORE_COLS.items():
             val = row.get(col_name)

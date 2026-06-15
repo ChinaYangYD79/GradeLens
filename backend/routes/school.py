@@ -427,21 +427,32 @@ def _filter_students(
     """Filter student records by track and category.
 
     category_filter: '全部' | '文化类' | '艺体类' | '港澳台'
-      文化类 — only 普通类 students (category starts with "普通")
-      艺体类 — only 术科类 students (category does NOT start with "普通")
+      文化类 — 普通类 students (old: category starts with "普通"; new: category == "文化类")
+      艺体类 — 艺体类 students (old: category does NOT start with "普通"; new: category == "艺体类")
       港澳台 — category contains "港澳台"
-    """
-    # Track filter
-    if track == "物理类":
-        records = [r for r in records if r.get("category") in ("普通物理", "术科物理")]
-    elif track == "历史类":
-        records = [r for r in records if r.get("category") in ("普通历史", "术科历史")]
 
-    # Category filter
+    Track is derived from first_choice (首选科目), which is set from
+    the 选科组合 column in the new template format.
+    """
+    # Track filter — use first_choice for both old and new templates
+    if track == "物理类":
+        records = [r for r in records if r.get("first_choice") == "物理"]
+    elif track == "历史类":
+        records = [r for r in records if r.get("first_choice") == "历史"]
+
+    # Category filter — handle both old (普通物理/术科历史/…) and new (文化类/艺体类/港澳台)
     if category_filter == "文化类":
-        records = [r for r in records if (r.get("category") or "").startswith("普通")]
+        records = [
+            r for r in records
+            if (r.get("category") or "") == "文化类"
+            or (r.get("category") or "").startswith("普通")
+        ]
     elif category_filter == "艺体类":
-        records = [r for r in records if not (r.get("category") or "").startswith("普通")]
+        records = [
+            r for r in records
+            if (r.get("category") or "") == "艺体类"
+            or (r.get("category") or "").startswith("术科")
+        ]
     elif category_filter == "港澳台":
         records = [r for r in records if "港澳台" in (r.get("category") or "")]
 
